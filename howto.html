@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>TAXOPIA - คู่มือการเล่นเกม</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;800;900&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #020617;
+            font-family: Kanit, sans-serif;
+            color: #f8fafc;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .bg-cyber-grid {
+            background-size: 50px 50px;
+            background-image:
+                linear-gradient(to right, rgba(16, 185, 129, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(16, 185, 129, 0.05) 1px, transparent 1px);
+            animation: pan-bg 60s linear infinite;
+            transform-origin: center;
+        }
+
+        @keyframes pan-bg {
+            0% { background-position: 0 0; }
+            100% { background-position: 500px 500px; }
+        }
+
+        .data-stream {
+            position: absolute;
+            top: -100%;
+            width: 2px;
+            height: 200px;
+            background: linear-gradient(to bottom, transparent, #10b981, transparent);
+            opacity: 0.4;
+            animation: data-fall linear infinite;
+        }
+
+        @keyframes data-fall {
+            0% { transform: translateY(-100px); }
+            100% { transform: translateY(2000px); }
+        }
+
+        .glass-panel {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.75) 0%, rgba(2, 6, 23, 0.95) 100%);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), inset 0 0 30px rgba(16, 185, 129, 0.05);
+        }
+
+        .nav-item {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @media (min-width: 768px) {
+            .nav-item { border-left: 4px solid transparent; }
+            .nav-item.active {
+                background: linear-gradient(90deg, rgba(16, 185, 129, 0.2) 0%, transparent 100%);
+                border-left: 4px solid #34d399;
+                padding-left: 1.5rem;
+                color: #34d399;
+                font-weight: 900;
+                text-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
+            }
+            .nav-item:hover:not(.active) {
+                padding-left: 1rem;
+                color: #a7f3d0;
+                border-left: 4px solid #059669;
+            }
+            .content-section { padding: 2rem 3rem; }
+        }
+
+        @media (max-width: 767px) {
+            .nav-item { border-bottom: 4px solid transparent; white-space: nowrap; }
+            .nav-item.active {
+                background: linear-gradient(0deg, rgba(16, 185, 129, 0.2) 0%, transparent 100%);
+                border-bottom: 4px solid #34d399;
+                color: #34d399;
+                font-weight: 900;
+                text-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
+            }
+            .nav-item:hover:not(.active) {
+                color: #a7f3d0;
+                border-bottom: 4px solid #059669;
+            }
+            .content-section { padding: 1.5rem 1.25rem; }
+        }
+
+        .content-section {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow-y: auto;
+        }
+
+        .content-section.active {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .text-glow-emerald {
+            color: #34d399;
+            text-shadow: 0 0 20px rgba(16, 185, 129, 0.6);
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(2, 6, 23, 0.8); }
+        ::-webkit-scrollbar-thumb { background: #10b981; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #34d399; }
+
+        .card-data {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(51, 65, 85, 0.8);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .card-data:hover {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: #34d399;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(16, 185, 129, 0.1);
+            transform: translateY(-5px);
+        }
+
+        .glow-button {
+            position: relative;
+            overflow: hidden;
+        }
+        .glow-button::after {
+            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.2) 0%, transparent 60%);
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .glow-button:hover::after { opacity: 1; }
+
+        .tile-sample {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100px;
+            border-radius: 12px;
+            border-top: 6px solid transparent;
+            background: rgba(15, 23, 42, 0.9);
+            box-shadow: inset 0 0 15px rgba(0,0,0,0.8);
+            position: relative;
+            overflow: hidden;
+        }
+        .tile-sample-family { border-top-color: #3b82f6; }
+        .tile-sample-insurance { border-top-color: #ec4899; }
+        .tile-sample-fund { border-top-color: #10b981; }
+        .tile-sample-donation { border-top-color: #fb7185; }
+        .tile-sample-expense { border-top-color: #ef4444; }
+        .tile-sample-hr { border-top-color: #f97316; }
+        .tile-sample-event { border-top-color: #a855f7; }
+        .tile-sample-payday { border-top-color: #f59e0b; background: linear-gradient(135deg, rgba(30,41,59,1) 0%, rgba(0,0,0,1) 100%); border: 2px solid #fbbf24; }
+
+    </style>
+</head>
+<body class="w-[100dvw] h-[100dvh] flex flex-col md:flex-row overflow-hidden">
+
+    <div class="absolute inset-0 bg-cyber-grid z-0"></div>
+    <div id="data-streams-container" class="absolute inset-0 z-0 overflow-hidden pointer-events-none"></div>
+
+    <aside class="w-full md:w-80 h-auto md:h-full glass-panel z-20 flex flex-col border-b md:border-b-0 md:border-r border-slate-700/50 relative shrink-0">
+        <div class="p-4 md:p-8 border-b border-slate-700/50 relative overflow-hidden flex justify-between items-center md:block">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-emerald-400 to-transparent"></div>
+            <div>
+                <h1 class="text-xl md:text-3xl font-black text-glow-emerald tracking-widest uppercase mb-1 md:mb-2">TAXOPIA</h1>
+                <p class="text-slate-400 text-xs md:text-sm tracking-wide font-medium">คู่มือการเล่นเกม</p>
+            </div>
+            <button onclick="location.href='index.html'" class="md:hidden px-5 py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-300 font-bold text-sm shadow-md active:scale-95 transition-transform">ออก</button>
+        </div>
+        
+        <nav class="flex-none md:flex-1 overflow-x-auto md:overflow-y-auto py-3 md:py-6 flex flex-row md:flex-col gap-2 px-4 scrollbar-hide" id="nav-menu">
+            <button onclick="SystemArchive.switchSection('sec-objective', this)" class="nav-item active w-auto md:w-full text-center md:text-left px-4 py-3 md:py-4 rounded-xl font-bold text-slate-300 text-base md:text-lg tracking-wide shrink-0">เป้าหมายของผู้สร้าง</button>
+            <button onclick="SystemArchive.switchSection('sec-economy', this)" class="nav-item w-auto md:w-full text-center md:text-left px-4 py-3 md:py-4 rounded-xl font-bold text-slate-300 text-base md:text-lg tracking-wide shrink-0">ระบบเศรษฐศาสตร์มหภาค</button>
+            <button onclick="SystemArchive.switchSection('sec-board', this)" class="nav-item w-auto md:w-full text-center md:text-left px-4 py-3 md:py-4 rounded-xl font-bold text-slate-300 text-base md:text-lg tracking-wide shrink-0">กระดานเกม</button>
+            <button onclick="SystemArchive.switchSection('sec-cards', this)" class="nav-item w-auto md:w-full text-center md:text-left px-4 py-3 md:py-4 rounded-xl font-bold text-slate-300 text-base md:text-lg tracking-wide shrink-0">ทรัพยากรและคลังการ์ด</button>
+            <button onclick="SystemArchive.switchSection('sec-hazards', this)" class="nav-item w-auto md:w-full text-center md:text-left px-4 py-3 md:py-4 rounded-xl font-bold text-slate-300 text-base md:text-lg tracking-wide shrink-0">วิกฤตการณ์และเกราะป้องกัน</button>
+            <button onclick="SystemArchive.switchSection('sec-endgame', this)" class="nav-item w-auto md:w-full text-center md:text-left px-4 py-3 md:py-4 rounded-xl font-bold text-slate-300 text-base md:text-lg tracking-wide shrink-0">กระบวนการสรุปผลภาษี</button>
+        </nav>
+
+        <div class="hidden md:block p-6 border-t border-slate-700/50">
+            <button onclick="location.href='index.html'" class="w-full py-4 rounded-xl bg-slate-800 border-2 border-slate-600 text-slate-300 font-black tracking-widest hover:border-emerald-400 hover:text-white transition-all shadow-lg glow-button">กลับสู่หน้าแรกเริ่ม</button>
+        </div>
+    </aside>
+
+    <main class="flex-1 relative z-10 overflow-hidden bg-black/40 backdrop-blur-sm">
+        
+        <section id="sec-objective" class="content-section active">
+            <div class="max-w-4xl mx-auto pb-10">
+                <div class="inline-block px-4 py-1 rounded-full border border-emerald-500/50 bg-emerald-950/30 text-emerald-400 font-black text-xs md:text-sm tracking-widest mb-4 md:mb-6">หมวดหมู่ที่ 1</div>
+                <h2 class="text-3xl md:text-5xl font-black text-white mb-6 md:mb-8 tracking-wide drop-shadow-lg">เป้าหมายของผู้สร้าง</h2>
+                
+                <div class="prose prose-invert max-w-none">
+
+                    <div class="card-data mb-8 border-t-4 border-t-emerald-500 relative overflow-hidden shadow-[0_0_30px_rgba(16,185,129,0.15)]">
+                        <div class="absolute right-0 top-0 w-64 h-full bg-gradient-to-l from-emerald-500/10 to-transparent pointer-events-none"></div>
+                        <h3 class="text-2xl md:text-3xl font-black text-emerald-400 mb-3 relative z-10 tracking-wide">คณะผู้สร้าง</h3>
+                        <p class="text-base md:text-lg text-slate-300 leading-relaxed mb-6 relative z-10 font-medium">
+                            การจำลองสถานการณ์และระบบนิเวศทางภาษีอากรชุดนี้ ถูกรังสรรค์และพัฒนาขึ้นโดยคณะนักศึกษาชั้นปีที่ 1 แห่งมหาวิทยาลัยธรรมศาสตร์ ภายใต้การกำกับดูแลและประเมินผลในรายวิชา TU242 โดยได้รับเกียรติจาก อาจารย์รุ่งนภา เทพภาพ เป็นผู้อำนวยการสอนและที่ปรึกษาโครงงาน ทั้งนี้ความสำเร็จแห่งนวัตกรรมชิ้นนี้เกิดจากการบูรณาการสรรพกำลังของบุคลากรผู้ทรงคุณวุฒิดังรายนามต่อไปนี้
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 relative z-10">
+                            <div class="bg-black/50 border border-emerald-900/50 p-4 rounded-xl flex flex-col hover:border-emerald-500 transition-colors">
+                                <span class="text-white font-black text-lg">1. เมนี่ ไพศาลพนา</span>
+                                <span class="text-emerald-400 font-bold text-sm">ผู้ริเริ่มแนวคิดและออกแบบเกม</span>
+                            </div>
+                            <div class="bg-black/50 border border-emerald-900/50 p-4 rounded-xl flex flex-col hover:border-emerald-500 transition-colors">
+                                <span class="text-white font-black text-lg">2. ณนน อินทชาติ</span>
+                                <span class="text-emerald-400 font-bold text-sm">ผู้ออกแบบเว็บไซต์เกมออนไลน์</span>
+                            </div>
+                            <div class="bg-black/50 border border-emerald-900/50 p-4 rounded-xl flex flex-col hover:border-emerald-500 transition-colors">
+                                <span class="text-white font-black text-lg">3. ชวัลนุช พฤกษจำรูญ</span>
+                                <span class="text-emerald-400 font-bold text-sm">ผู้ทรงอิทธิพล</span>
+                            </div>
+                            <div class="bg-black/50 border border-emerald-900/50 p-4 rounded-xl flex flex-col hover:border-emerald-500 transition-colors">
+                                <span class="text-white font-black text-lg">4. ลิเดีย ดวงปัญญา</span>
+                                <span class="text-emerald-400 font-bold text-sm">ผู้จัดระเบียบงาน</span>
+                            </div>
+                            <div class="bg-black/50 border border-emerald-900/50 p-4 rounded-xl flex flex-col hover:border-emerald-500 transition-colors">
+                                <span class="text-white font-black text-lg">5. ซีรีน ปาทาน</span>
+                                <span class="text-emerald-400 font-bold text-sm">ผู้ออกแบบการนำเสนอ</span>
+                            </div>
+                            <div class="bg-black/50 border border-emerald-900/50 p-4 rounded-xl flex flex-col hover:border-emerald-500 transition-colors">
+                                <span class="text-white font-black text-lg">6. ฐิติวัสส์ พยัฆบุตร</span>
+                                <span class="text-emerald-400 font-bold text-sm">ผู้ออกแบบงานสร้างสรรค์</span>
+                            </div>
+                            <div class="bg-black/50 border border-emerald-900/50 p-4 rounded-xl flex flex-col hover:border-emerald-500 transition-colors">
+                                <span class="text-white font-black text-lg">7. อุกฤษณ์ คำวิงวร</span>
+                                <span class="text-emerald-400 font-bold text-sm">ผู้ออกแบบการนำเสนอ</span>
+                            </div>
+                            <div class="bg-black/50 border border-emerald-900/50 p-4 rounded-xl flex flex-col hover:border-emerald-500 transition-colors">
+                                <span class="text-white font-black text-lg">8. ปริยากร จารุประวิทย์</span>
+                                <span class="text-emerald-400 font-bold text-sm">ผู้ออกแบบการนำเสนอ</span>
+                            </div>
+                            <div class="bg-black/50 border border-emerald-900/50 p-4 rounded-xl flex flex-col hover:border-emerald-500 transition-colors">
+                                <span class="text-white font-black text-lg">9. ปพนธีร์ ชัยมา</span>
+                                <span class="text-emerald-400 font-bold text-sm">ผู้ออกแบบการนำเสนอ</span>
+                            </div>
+                            <div class="bg-black/50 border border-emerald-900/50 p-4 rounded-xl flex flex-col hover:border-emerald-500 transition-colors">
+                                <span class="text-white font-black text-lg">10. ถูริชญา กุหลาบ</span>
+                                <span class="text-emerald-400 font-bold text-sm">ผู้ออกแบบการนำเสนอ</span>
+                            </div>
+                            <div class="bg-black/50 border border-emerald-900/50 p-4 rounded-xl flex flex-col hover:border-emerald-500 transition-colors">
+                                <span class="text-white font-black text-lg">11. มัตติกา สุนทรวิทย์</span>
+                                <span class="text-emerald-400 font-bold text-sm">ผู้ออกแบบการนำเสนอ</span>
+                            </div>
+                            <div class="bg-black/50 border border-emerald-900/50 p-4 rounded-xl flex flex-col hover:border-emerald-500 transition-colors">
+                                <span class="text-white font-black text-lg">12. ปุณณาสา ถนอมสิน</span>
+                                <span class="text-emerald-400 font-bold text-sm">ผู้ออกแบบการนำเสนอ</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-data mb-6 md:mb-8">
+                        <h3 class="text-xl md:text-2xl font-black text-emerald-300 mb-4">เจตนารมณ์ของการเข้าร่วม</h3>
+                        <p class="text-base md:text-lg text-slate-300 leading-relaxed mb-4">
+                            การจำลองสถานการณ์ในระบบนี้ ผู้เข้าร่วมทุกคนจะสวมบทบาทเป็นพลเมืองภายใต้โครงสร้างรัฐที่มีกลไกภาษีอากรอย่างเคร่งครัด เป้าหมายสูงสุดของการจำลองสถานการณ์นี้หาใช่เพียงการสะสมความมั่งคั่งในรูปของกระแสเงินสด ทว่าคือการบริหารจัดการทรัพยากรทางการเงิน ควบคู่ไปกับการวางแผนกลยุทธ์ทางภาษีเพื่อบรรเทาภาระทางการเงินที่จะเกิดขึ้นในกระบวนการประเมินขั้นสุดท้าย
+                        </p>
+                    </div>
+
+                    <div class="card-data">
+                        <h3 class="text-xl md:text-2xl font-black text-emerald-300 mb-4">วงจรแห่งการชำระบัญชี</h3>
+                        <p class="text-base md:text-lg text-slate-300 leading-relaxed mb-4">
+                            ระบบได้กำหนดให้วงจรชีวิตของการจำลองนี้มีระยะเวลาทั้งสิ้น **3 รอบบัญชี** โดยการเดินทางผ่านจุดเริ่มต้นหนึ่งครั้งจะนับเป็นการสำเร็จหนึ่งรอบบัญชี เมื่อผู้เข้าร่วมทุกองค์กรบรรลุภารกิจครบทั้ง 3 รอบบัญชี ระบบจะทำการปิดกั้นการทำธุรกรรมทั้งหมดและเข้าสู่กระบวนการพิพากษาภาษีเงินได้บุคคลธรรมดาทันที ผู้ที่สามารถบริหารความเสี่ยงและใช้สิทธิลดหย่อนทางกฎหมายได้อย่างทรงประสิทธิภาพสูงสุด จะเป็นผู้ที่ได้รับประโยชน์สูงสุดจากระบบเศรษฐศาสตร์นี้
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-economy" class="content-section">
+            <div class="max-w-4xl mx-auto pb-10">
+                <div class="inline-block px-4 py-1 rounded-full border border-emerald-500/50 bg-emerald-950/30 text-emerald-400 font-black text-xs md:text-sm tracking-widest mb-4 md:mb-6">หมวดหมู่ที่ 2</div>
+                <h2 class="text-3xl md:text-5xl font-black text-white mb-6 md:mb-8 tracking-wide drop-shadow-lg">กลไกระบบเศรษฐศาสตร์มหภาค</h2>
+                
+                <p class="text-lg md:text-xl text-slate-300 leading-relaxed mb-6 md:mb-8">ผู้เข้าร่วมทุกคนจะเริ่มต้นด้วยสถานะตั้งต้นที่เท่าเทียมกัน เพื่อให้เกิดความยุติธรรมในการประเมินผลสัมฤทธิ์ทางการบริหารจัดการ</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                    <div class="card-data border-t-4 border-t-amber-500">
+                        <h4 class="text-xl md:text-2xl font-black text-amber-400 mb-2">ทุนสำรองตั้งต้น</h4>
+                        <p class="text-base md:text-lg text-slate-300 mb-4">เมื่อเริ่มต้นกระบวนการ ผู้เข้าร่วมทุกคนจะได้รับกระแสเงินสดตั้งต้นจำนวน **27,000 บาท** ซึ่งเทียบเท่ากับฐานเงินเดือนเฉลี่ยต่อหนึ่งรอบเดือน</p>
+                    </div>
+                    
+                    <div class="card-data border-t-4 border-t-amber-500">
+                        <h4 class="text-xl md:text-2xl font-black text-amber-400 mb-2">การอัดฉีดสภาพคล่อง</h4>
+                        <p class="text-base md:text-lg text-slate-300 mb-4">ในทุกครั้งที่ผู้เข้าร่วมเดินทางผ่านจุด **วันเงินเดือนออก** ระบบศูนย์กลางจะทำการอัดฉีดกระแสเงินสดเพิ่มเติมจำนวน **27,000 บาท** เข้าสู่บัญชีเพื่อเป็นทุนสำหรับการดำเนินธุรกรรมในรอบถัดไป</p>
+                    </div>
+
+                    <div class="card-data border-t-4 border-t-cyan-500 md:col-span-2">
+                        <h4 class="text-xl md:text-2xl font-black text-cyan-400 mb-2">ฐานรายได้รวมประจำปี</h4>
+                        <p class="text-base md:text-lg text-slate-300 mb-4">ระบบได้ตรึงค่าคงที่สำหรับเงินเดือนสะสมทั้งปีไว้ที่ **336,000 บาท** อย่างไรก็ตาม ในระหว่างการเดินทาง ผู้เข้าร่วมอาจได้รับ **รายได้เสริม** จากเหตุการณ์บังคับทางโชคชะตาหรือฝ่ายบุคคล ซึ่งรายได้พิเศษเหล่านี้จะถูกบันทึกแยกไว้ต่างหาก และจะถูกนำไปผนวกรวมกับฐานเงินเดือนตั้งต้นเพื่อคำนวณฐานภาษีทั้งหมดในตอนท้าย ทำให้ผู้ที่มีรายได้มากต้องแบกรับภาระภาษีที่สูงขึ้นเป็นเงาตามตัว</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-board" class="content-section">
+            <div class="max-w-4xl mx-auto pb-10">
+                <div class="inline-block px-4 py-1 rounded-full border border-emerald-500/50 bg-emerald-950/30 text-emerald-400 font-black text-xs md:text-sm tracking-widest mb-4 md:mb-6">หมวดหมู่ที่ 3</div>
+                <h2 class="text-3xl md:text-5xl font-black text-white mb-6 md:mb-8 tracking-wide drop-shadow-lg">กายวิภาคของกระดานจำลองสถานการณ์</h2>
+                
+                <p class="text-base md:text-lg text-slate-300 leading-relaxed mb-6 md:mb-8">
+                    เส้นทางการจำลองประกอบด้วยพื้นที่จำนวน **40 ตำแหน่ง** ซึ่งแต่ละตำแหน่งมีนัยยะทางเศรษฐศาสตร์และกฎหมายที่แตกต่างกันอย่างสิ้นเชิง การจำแนกประเภทของพื้นที่จะแสดงผลผ่านแถบสีเหนือกรอบข้อมูล ดังนี้
+                </p>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+                    <div class="tile-sample tile-sample-payday group">
+                        <div class="font-black text-white text-lg tracking-widest">วันรับเงินเดือน</div>
+                        <div class="absolute inset-0 bg-amber-500/20 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    </div>
+                    <div class="tile-sample tile-sample-family group">
+                        <div class="font-black text-white text-lg tracking-widest">สิทธิครอบครัว</div>
+                        <div class="absolute inset-0 bg-blue-500/20 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    </div>
+                    <div class="tile-sample tile-sample-insurance group">
+                        <div class="font-black text-white text-lg tracking-widest">หมวดประกันภัย</div>
+                        <div class="absolute inset-0 bg-pink-500/20 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    </div>
+                    <div class="tile-sample tile-sample-fund group">
+                        <div class="font-black text-white text-lg tracking-widest">หมวดกองทุน</div>
+                        <div class="absolute inset-0 bg-emerald-500/20 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    </div>
+                    <div class="tile-sample tile-sample-donation group">
+                        <div class="font-black text-white text-lg tracking-widest">หมวดการกุศล</div>
+                        <div class="absolute inset-0 bg-rose-500/20 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    </div>
+                    <div class="tile-sample tile-sample-expense group">
+                        <div class="font-black text-white text-lg tracking-widest">ภาระค่าใช้จ่าย</div>
+                        <div class="absolute inset-0 bg-red-500/20 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    </div>
+                    <div class="tile-sample tile-sample-hr group">
+                        <div class="font-black text-white text-lg tracking-widest">ฝ่ายบุคคล</div>
+                        <div class="absolute inset-0 bg-orange-500/20 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    </div>
+                    <div class="tile-sample tile-sample-event group">
+                        <div class="font-black text-white text-lg tracking-widest">โชคชะตา</div>
+                        <div class="absolute inset-0 bg-purple-500/20 opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                    </div>
+                </div>
+
+                <div class="mt-8 card-data">
+                    <h3 class="text-2xl font-black text-emerald-400 mb-4">ตรรกะการบังคับใช้ของพื้นที่</h3>
+                    <ul class="space-y-4 text-slate-300 text-sm md:text-base">
+                        <li><strong class="text-blue-400">สิทธิครอบครัว ประกันภัย กองทุน และการกุศล:</strong> มอบอำนาจในการตัดสินใจให้ผู้เข้าร่วมว่าประสงค์จะจ่ายเงินเพื่อเข้าถือครอง **การ์ดลดหย่อน** หรือไม่ โดยระบบจะทำการตรวจสอบสภาพคล่องทางการเงินโดยอัตโนมัติ</li>
+                        <li><strong class="text-red-400">ภาระค่าใช้จ่าย:</strong> เป็นการบังคับตัดเงินสดออกจากบัญชีทันทีโดยปราศจากเงื่อนไขการต่อรองใดๆ ทั้งสิ้น</li>
+                        <li><strong class="text-orange-400">ฝ่ายบุคคลและโชคชะตา:</strong> ระบบจะทำการสุ่มเหตุการณ์บังคับ ซึ่งอาจเป็นได้ทั้งการได้รับผลประโยชน์ทางการเงิน การถูกหักเงิน หรือแม้กระทั่งการถูกระงับสิทธิการทำธุรกรรม หรือบังคับเคลื่อนย้ายพิกัด</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-cards" class="content-section">
+            <div class="max-w-4xl mx-auto pb-10">
+                <div class="inline-block px-4 py-1 rounded-full border border-emerald-500/50 bg-emerald-950/30 text-emerald-400 font-black text-xs md:text-sm tracking-widest mb-4 md:mb-6">หมวดหมู่ที่ 4</div>
+                <h2 class="text-3xl md:text-5xl font-black text-white mb-6 md:mb-8 tracking-wide drop-shadow-lg">ทรัพยากรและคลังการ์ดตามกฎหมาย</h2>
+                
+                <p class="text-base md:text-lg text-slate-300 leading-relaxed mb-6 md:mb-8">
+                    การ์ดลดหย่อนเปรียบเสมือนอาวุธทางยุทธศาสตร์ที่ทรงพลานุภาพที่สุดในการจำลองนี้ เมื่อผู้เข้าร่วมตัดสินใจเข้าซื้อการ์ด ทรัพย์สินดังกล่าวจะถูกเก็บรวบรวมไว้ใน **คลังบรรจุการ์ด** ส่วนตัว ซึ่งสามารถกดตรวจสอบสถานะได้ตลอดเวลา ระบบได้จัดแบ่งประเภทของการ์ดไว้ดังนี้
+                </p>
+
+                <div class="space-y-6">
+                    <div class="card-data border-l-[6px] border-l-blue-500">
+                        <h4 class="text-2xl font-black text-blue-400 mb-2">หมวดครอบครัวและสิทธิส่วนบุคคล</h4>
+                        <p class="text-slate-300 mb-4">ประกอบด้วยการจดทะเบียนสมรส การมีบุตร การดูแลบุพการี และการอุปการะคนพิการ การครอบครองสิทธิในหมวดนี้ก่อให้เกิดพลังในการลดหย่อนภาษีระดับมหาศาล ทว่ามีข้อบังคับทางกฎหมายให้สิทธิในการถือครองเพียง **หนึ่งสิทธิ** ต่อหนึ่งประเภทเท่านั้น ไม่สามารถครอบครองซ้ำซ้อนได้</p>
+                    </div>
+
+                    <div class="card-data border-l-[6px] border-l-pink-500">
+                        <h4 class="text-2xl font-black text-pink-400 mb-2">หมวดประกันภัยและเกราะคุ้มครอง</h4>
+                        <p class="text-slate-300 mb-4">ครอบคลุมประกันสุขภาพตนเอง ประกันสุขภาพมารดา และประกันสะสมทรัพย์ สิ่งที่ทำให้การ์ดประกันสุขภาพมีความพิเศษเหนือการ์ดอื่น คือกลไกการทำหน้าที่เป็น **เกราะคุ้มครองวิกฤต** เมื่อเผชิญเหตุสุดวิสัย ส่วนประกันสะสมทรัพย์นั้นเน้นย้ำเรื่องการลงทุน จึงอนุญาตให้กว้านซื้อเพื่อสะสมยอดได้ไม่จำกัด</p>
+                    </div>
+
+                    <div class="card-data border-l-[6px] border-l-emerald-500">
+                        <h4 class="text-2xl font-black text-emerald-400 mb-2">หมวดกองทุนเพื่อความมั่งคั่ง</h4>
+                        <p class="text-slate-300 mb-4">รวมถึงกองทุน PVD, SSF, Thai ESG และ RMF ระบบได้จำลองเพดานข้อจำกัดทางกฎหมาย โดยล็อกสิทธิให้ผู้เข้าร่วมสามารถกว้านซื้อการ์ดในหมวดนี้ได้สูงสุดเพียง **3 สิทธิ** ต่อหนึ่งประเภทกองทุนเท่านั้น เพื่อควบคุมการใช้อำนาจทางการเงินเกินขอบเขต</p>
+                    </div>
+
+                    <div class="card-data border-l-[6px] border-l-rose-500">
+                        <h4 class="text-2xl font-black text-rose-400 mb-2">หมวดการอุทิศตนเพื่อสังคม</h4>
+                        <p class="text-slate-300 mb-4">การบริจาคให้แก่สถานพยาบาลของรัฐและสถานศึกษา จะได้รับสิทธิพิเศษทางกฎหมายในการหักลดหย่อนได้ทวีคูณเป็น **สองเท่า** ของเงินลงทุนจริง ในขณะที่การบริจาคให้แก่มูลนิธิทั่วไปจะได้รับสิทธิตามมูลค่าที่ได้อุทิศไปอย่างสมบูรณ์</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-hazards" class="content-section">
+            <div class="max-w-4xl mx-auto pb-10">
+                <div class="inline-block px-4 py-1 rounded-full border border-emerald-500/50 bg-emerald-950/30 text-emerald-400 font-black text-xs md:text-sm tracking-widest mb-4 md:mb-6">หมวดหมู่ที่ 5</div>
+                <h2 class="text-3xl md:text-5xl font-black text-white mb-6 md:mb-8 tracking-wide drop-shadow-lg">วิกฤตการณ์เหตุสุดวิสัยและเกราะป้องกัน</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                    <div>
+                        <p class="text-base md:text-lg text-slate-300 leading-relaxed mb-6">
+                            สถาปัตยกรรมของเกมได้ออกแบบให้มีช่องพื้นที่อันตรายสูงสุดที่เรียกว่า **อุบัติเหตุฉุกเฉิน** พื้นที่เหล่านี้เป็นเสมือนบททดสอบวิสัยทัศน์ในการบริหารความเสี่ยงของผู้เข้าร่วม หากผู้เข้าร่วมตกไปอยู่ในพิกัดดังกล่าว ระบบจะทำการเรียกเก็บเงินสดจำนวนมหาศาลเพื่อชดเชยความเสียหายโดยทันที
+                        </p>
+                        <p class="text-base md:text-lg text-slate-300 leading-relaxed mb-6">
+                            อย่างไรก็ตาม หากผู้เข้าร่วมมีสติปัญญาในการเตรียมพร้อม และได้เข้าถือครองการ์ด **ประกันสุขภาพ** ที่ตรงกับเงื่อนไขของเป้าหมายความเสียหาย ระบบสารสนเทศจะกระทำการระงับการเรียกเก็บเงินชั่วคราว และมอบเจตจำนงเสรีให้แก่ผู้เข้าร่วมในการตัดสินใจ
+                        </p>
+                    </div>
+                    <div class="card-data bg-red-950/40 border-red-500/50">
+                        <h4 class="text-2xl font-black text-red-400 mb-4 text-center">ทางเลือกเชิงกลยุทธ์เมื่อเผชิญวิกฤต</h4>
+                        <div class="space-y-4">
+                            <div class="bg-black/60 p-4 rounded-xl border border-red-900/50">
+                                <span class="text-emerald-400 font-black tracking-widest block mb-1">ทางเลือกที่ 1: บังคับใช้เกราะคุ้มครอง</span>
+                                <span class="text-slate-300 text-sm">เสียสละการ์ดประกันสุขภาพในคลังทิ้ง เพื่อปัดเป่าภาระค่าใช้จ่ายทั้งหมดออกไปโดยสมบูรณ์แบบ ข้อเสียคือจะสูญเสียสิทธิในการนำมูลค่าของการ์ดไปประเมินลดหย่อนภาษีตอนท้ายเกม</span>
+                            </div>
+                            <div class="bg-black/60 p-4 rounded-xl border border-red-900/50">
+                                <span class="text-rose-400 font-black tracking-widest block mb-1">ทางเลือกที่ 2: เพิกถอนสิทธิคุ้มครอง</span>
+                                <span class="text-slate-300 text-sm">ยอมรับสภาพความเสียหายและจ่ายชำระด้วยเงินสดตามมูลค่าที่ระบบกำหนด ข้อดีคือยังคงรักษาสิทธิในการนำการ์ดประกันภัยดังกล่าวไปเป็นโล่กำบังภาษีในกระบวนการพิพากษาสุดท้าย</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-endgame" class="content-section">
+            <div class="max-w-4xl mx-auto pb-10">
+                <div class="inline-block px-4 py-1 rounded-full border border-emerald-500/50 bg-emerald-950/30 text-emerald-400 font-black text-xs md:text-sm tracking-widest mb-4 md:mb-6">หมวดหมู่ที่ 6</div>
+                <h2 class="text-3xl md:text-5xl font-black text-white mb-6 md:mb-8 tracking-wide drop-shadow-lg">กระบวนการพิพากษาภาษีขั้นเด็ดขาด</h2>
+                
+                <p class="text-base md:text-lg text-slate-300 leading-relaxed mb-6 md:mb-8">
+                    เมื่อผู้เข้าร่วมทุกองค์กรบรรลุภารกิจผ่านจุดเริ่มต้นครบ 3 รอบบัญชี สถาปัตยกรรมของเกมจะยุติการเคลื่อนไหวทั้งหมดและเข้าสู่สภาวะประมวลผลขั้นสูงสุด หรือ **บทสรุปของเกม** ระบบอัลกอริทึมจะทำการคำนวณโครงสร้างทางภาษีอย่างโปร่งใสและตรงตามข้อกฎหมายจริงทุกประการ ผ่านกระบวนการ 6 ขั้นตอนหลัก ดังนี้
+                </p>
+
+                <div class="space-y-4 font-medium text-slate-300">
+                    <div class="flex items-center gap-4 bg-slate-900/50 p-4 rounded-xl border border-slate-700">
+                        <div class="w-10 h-10 rounded-full bg-cyan-900/50 text-cyan-400 flex items-center justify-center font-black text-xl border border-cyan-500">1</div>
+                        <div class="flex-1 text-lg">รวบรวมฐานเงินได้พึงประเมินทั้งหมด ทั้งเงินเดือนและรายได้เสริม</div>
+                    </div>
+                    <div class="flex items-center gap-4 bg-slate-900/50 p-4 rounded-xl border border-slate-700">
+                        <div class="w-10 h-10 rounded-full bg-cyan-900/50 text-cyan-400 flex items-center justify-center font-black text-xl border border-cyan-500">2</div>
+                        <div class="flex-1 text-lg">ทำการหักลบด้วยค่าใช้จ่ายส่วนตัวและสิทธิลดหย่อนพื้นฐานตามที่รัฐบัญญัติไว้</div>
+                    </div>
+                    <div class="flex items-center gap-4 bg-slate-900/50 p-4 rounded-xl border border-slate-700">
+                        <div class="w-10 h-10 rounded-full bg-amber-900/50 text-amber-400 flex items-center justify-center font-black text-xl border border-amber-500">3</div>
+                        <div class="flex-1 text-lg">รวบรวมมูลค่าของการ์ดลดหย่อนทั้งหมดที่ผู้เข้าร่วมแต่ละคนสะสมไว้ในคลัง</div>
+                    </div>
+                    <div class="flex items-center gap-4 bg-slate-900/50 p-4 rounded-xl border border-slate-700">
+                        <div class="w-10 h-10 rounded-full bg-amber-900/50 text-amber-400 flex items-center justify-center font-black text-xl border border-amber-500">4</div>
+                        <div class="flex-1 text-lg">คำนวณฐานเงินได้สุทธิขั้นสุดท้ายเพื่อเตรียมเข้าสู่การประเมินภาษี</div>
+                    </div>
+                    <div class="flex items-center gap-4 bg-slate-900/50 p-4 rounded-xl border border-slate-700">
+                        <div class="w-10 h-10 rounded-full bg-purple-900/50 text-purple-400 flex items-center justify-center font-black text-xl border border-purple-500">5</div>
+                        <div class="flex-1 text-lg">พิจารณาโครงสร้างภาษีแบบขั้นบันไดก้าวหน้า ตามอัตราที่กฎหมายรองรับ</div>
+                    </div>
+                    <div class="flex items-center gap-4 bg-slate-900/50 p-4 rounded-xl border border-slate-700">
+                        <div class="w-10 h-10 rounded-full bg-rose-900/50 text-rose-400 flex items-center justify-center font-black text-xl border border-rose-500">6</div>
+                        <div class="flex-1 text-lg">เปรียบเทียบภาระภาษีกับภาษีที่ถูกหัก ณ ที่จ่ายไว้ล่วงหน้า เพื่อพิพากษาว่าองค์กรใดต้องรับโทษชำระเงินเพิ่ม หรือได้รับสิทธิในการคืนเงินภาษี</div>
+                    </div>
+                </div>
+
+                <div class="mt-10 text-center">
+                    <p class="text-xl font-black text-emerald-400 drop-shadow-md tracking-widest uppercase">
+                        ผู้ที่มีภาระหนี้สินทางภาษีน้อยที่สุด หรือได้รับการคืนทุนสูงสุด คือผู้ทรงภูมิปัญญาที่แท้จริง
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const SystemArchive = {
+            createDataStreams() {
+                const container = document.getElementById('data-streams-container');
+                for (let i = 0; i < 30; i++) {
+                    const stream = document.createElement('div');
+                    stream.className = 'data-stream';
+                    stream.style.left = `${Math.random() * 100}%`;
+                    stream.style.animationDuration = `${Math.random() * 3 + 2}s`;
+                    stream.style.animationDelay = `${Math.random() * 5}s`;
+                    container.appendChild(stream);
+                }
+            },
+            switchSection(sectionId, btnElement) {
+                document.querySelectorAll('.content-section').forEach(sec => {
+                    sec.classList.remove('active');
+                });
+                document.querySelectorAll('.nav-item').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                
+                const target = document.getElementById(sectionId);
+                if (target) {
+                    target.classList.add('active');
+                    target.scrollTop = 0;
+                }
+                if (btnElement) {
+                    btnElement.classList.add('active');
+                    btnElement.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                }
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            SystemArchive.createDataStreams();
+        });
+    </script>
+</body>
+</html>

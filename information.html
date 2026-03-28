@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>TAXOPIA - ความรู้เรื่องภาษี</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;800;900&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #020617;
+            font-family: Kanit, sans-serif;
+            color: #f8fafc;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .bg-cyber-grid {
+            background-size: 50px 50px;
+            background-image:
+                linear-gradient(to right, rgba(14, 165, 233, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(14, 165, 233, 0.05) 1px, transparent 1px);
+            animation: pan-bg 60s linear infinite;
+            transform-origin: center;
+        }
+
+        @keyframes pan-bg {
+            0% { background-position: 0 0; }
+            100% { background-position: 500px 500px; }
+        }
+
+        .data-stream {
+            position: absolute;
+            top: -100%;
+            width: 2px;
+            height: 200px;
+            background: linear-gradient(to bottom, transparent, #38bdf8, transparent);
+            opacity: 0.4;
+            animation: data-fall linear infinite;
+        }
+
+        @keyframes data-fall {
+            0% { transform: translateY(-100px); }
+            100% { transform: translateY(2000px); }
+        }
+
+        .glass-panel {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.7) 0%, rgba(2, 6, 23, 0.9) 100%);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), inset 0 0 30px rgba(56, 189, 248, 0.05);
+        }
+
+        .nav-item {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @media (min-width: 768px) {
+            .nav-item { border-left: 4px solid transparent; }
+            .nav-item.active {
+                background: linear-gradient(90deg, rgba(14, 165, 233, 0.2) 0%, transparent 100%);
+                border-left: 4px solid #38bdf8;
+                padding-left: 1.5rem;
+                color: #38bdf8;
+                font-weight: 900;
+                text-shadow: 0 0 15px rgba(56, 189, 248, 0.5);
+            }
+            .nav-item:hover:not(.active) {
+                padding-left: 1rem;
+                color: #bae6fd;
+                border-left: 4px solid #0284c7;
+            }
+            .content-section { padding: 2rem 3rem; }
+        }
+
+        @media (max-width: 767px) {
+            .nav-item { border-bottom: 4px solid transparent; white-space: nowrap; }
+            .nav-item.active {
+                background: linear-gradient(0deg, rgba(14, 165, 233, 0.2) 0%, transparent 100%);
+                border-bottom: 4px solid #38bdf8;
+                color: #38bdf8;
+                font-weight: 900;
+                text-shadow: 0 0 15px rgba(56, 189, 248, 0.5);
+            }
+            .nav-item:hover:not(.active) {
+                color: #bae6fd;
+                border-bottom: 4px solid #0284c7;
+            }
+            .content-section { padding: 1.5rem 1.25rem; }
+        }
+
+        .content-section {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow-y: auto;
+        }
+
+        .content-section.active {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .hologram-core {
+            position: absolute;
+            right: -20%;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 800px;
+            height: 800px;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.15;
+        }
+
+        .holo-ring {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 2px solid transparent;
+        }
+
+        .ring-1 { border-top-color: #38bdf8; border-bottom-color: #38bdf8; animation: spin 20s linear infinite; }
+        .ring-2 { inset: 50px; border-left-color: #818cf8; border-right-color: #818cf8; animation: spin-reverse 30s linear infinite; }
+        .ring-3 { inset: 100px; border-top-color: #c084fc; border-bottom-color: #c084fc; border-style: dashed; animation: spin 40s linear infinite; }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes spin-reverse { 100% { transform: rotate(-360deg); } }
+
+        .text-glow-cyan {
+            color: #38bdf8;
+            text-shadow: 0 0 20px rgba(56, 189, 248, 0.6);
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(2, 6, 23, 0.8); }
+        ::-webkit-scrollbar-thumb { background: #0ea5e9; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+
+        .card-data {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(51, 65, 85, 0.8);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .card-data:hover {
+            background: rgba(30, 41, 59, 0.8);
+            border-color: #38bdf8;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(56, 189, 248, 0.1);
+            transform: translateY(-5px);
+        }
+
+        .glow-button {
+            position: relative;
+            overflow: hidden;
+        }
+        .glow-button::after {
+            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.2) 0%, transparent 60%);
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .glow-button:hover::after { opacity: 1; }
+    </style>
+</head>
+<body class="w-[100dvw] h-[100dvh] flex flex-col md:flex-row overflow-hidden">
+
+    <div class="absolute inset-0 bg-cyber-grid z-0"></div>
+    <div id="data-streams-container" class="absolute inset-0 z-0 overflow-hidden pointer-events-none"></div>
+
+    <div class="hologram-core hidden md:block">
+        <div class="holo-ring ring-1"></div>
+        <div class="holo-ring ring-2"></div>
+        <div class="holo-ring ring-3"></div>
+        <div class="absolute inset-0 flex items-center justify-center">
+            <div class="w-64 h-64 bg-cyan-500 rounded-full blur-[100px] opacity-30"></div>
+        </div>
+    </div>
+
+    <aside class="w-full md:w-80 h-auto md:h-full glass-panel z-20 flex flex-col border-b md:border-b-0 md:border-r border-slate-700/50 relative shrink-0">
+        <div class="p-4 md:p-8 border-b border-slate-700/50 relative overflow-hidden flex justify-between items-center md:block">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-cyan-400 to-transparent"></div>
+            <div>
+                <h1 class="text-xl md:text-3xl font-black text-glow-cyan tracking-widest uppercase mb-1 md:mb-2">TAXOPIA</h1>
+                <p class="text-slate-400 text-xs md:text-sm tracking-wide font-medium">ความรู้ภาษีเงินได้บุคคลธรรมดา</p>
+            </div>
+            <button onclick="location.href='index.html'" class="md:hidden px-5 py-2 rounded-xl bg-slate-800 border border-slate-600 text-slate-300 font-bold text-sm shadow-md active:scale-95 transition-transform">ออก</button>
+        </div>
+        
+        <nav class="flex-none md:flex-1 overflow-x-auto md:overflow-y-auto py-3 md:py-6 flex flex-row md:flex-col gap-2 px-4 scrollbar-hide" id="nav-menu">
+            <button onclick="SystemArchive.switchSection('sec-intro', this)" class="nav-item active w-auto md:w-full text-center md:text-left px-4 py-3 md:py-4 rounded-xl font-bold text-slate-300 text-base md:text-lg tracking-wide shrink-0">เริ่มต้นเรื่องภาษี</button>
+            <button onclick="SystemArchive.switchSection('sec-who', this)" class="nav-item w-auto md:w-full text-center md:text-left px-4 py-3 md:py-4 rounded-xl font-bold text-slate-300 text-base md:text-lg tracking-wide shrink-0">องค์ประกอบหน่วยภาษี</button>
+            <button onclick="SystemArchive.switchSection('sec-principles', this)" class="nav-item w-auto md:w-full text-center md:text-left px-4 py-3 md:py-4 rounded-xl font-bold text-slate-300 text-base md:text-lg tracking-wide shrink-0">ทฤษฎีการจัดเก็บรายได้</button>
+            <button onclick="SystemArchive.switchSection('sec-types', this)" class="nav-item w-auto md:w-full text-center md:text-left px-4 py-3 md:py-4 rounded-xl font-bold text-slate-300 text-base md:text-lg tracking-wide shrink-0">ประเภทเงินได้พึงประเมิน</button>
+            <button onclick="SystemArchive.switchSection('sec-deduct', this)" class="nav-item w-auto md:w-full text-center md:text-left px-4 py-3 md:py-4 rounded-xl font-bold text-slate-300 text-base md:text-lg tracking-wide shrink-0">กลไกสิทธิลดหย่อน</button>
+            <button onclick="SystemArchive.switchSection('sec-calc', this)" class="nav-item w-auto md:w-full text-center md:text-left px-4 py-3 md:py-4 rounded-xl font-bold text-slate-300 text-base md:text-lg tracking-wide shrink-0">การคำนวณภาษีเงินได้</button>
+            <button onclick="SystemArchive.switchSection('sec-penalty', this)" class="nav-item w-auto md:w-full text-center md:text-left px-4 py-3 md:py-4 rounded-xl font-bold text-slate-300 text-base md:text-lg tracking-wide shrink-0">บทบัญญัติทางกฎหมาย</button>
+        </nav>
+
+        <div class="hidden md:block p-6 border-t border-slate-700/50">
+            <button onclick="location.href='index.html'" class="w-full py-4 rounded-xl bg-slate-800 border-2 border-slate-600 text-slate-300 font-black tracking-widest hover:border-cyan-400 hover:text-white transition-all shadow-lg glow-button">กลับสู่หน้าแรกเริ่ม</button>
+        </div>
+    </aside>
+
+    <main class="flex-1 relative z-10 overflow-hidden bg-black/40 backdrop-blur-sm">
+        
+        <section id="sec-intro" class="content-section active">
+            <div class="max-w-4xl mx-auto pb-10">
+                <div class="inline-block px-4 py-1 rounded-full border border-cyan-500/50 bg-cyan-950/30 text-cyan-400 font-black text-xs md:text-sm tracking-widest mb-4 md:mb-6">หมวดหมู่ที่ 1</div>
+                <h2 class="text-3xl md:text-5xl font-black text-white mb-6 md:mb-8 tracking-wide drop-shadow-lg">เริ่มต้นเรื่องภาษีเงินได้บุคคลธรรมดา</h2>
+                
+                <div class="prose prose-invert max-w-none">
+                    <div class="card-data mb-6 md:mb-8">
+                        <h3 class="text-xl md:text-2xl font-black text-cyan-300 mb-4">นิยามและความหมายทางนิติศาสตร์</h3>
+                        <p class="text-base md:text-lg text-slate-300 leading-relaxed mb-4">
+                            ภาษีเงินได้บุคคลธรรมดา คือ ภาษีที่จัดเก็บจากบุคคลทั่วไปที่มีเงินได้ ไม่ว่าประเภทใด ชนิดใด ถ้าไม่มีกฎหมายยกเว้นให้แล้วก็อยู่ในข่ายต้องเสียภาษี
+                        </p>
+                        <p class="text-base md:text-lg text-slate-300 leading-relaxed">
+                            หรือคือ ภาษีที่จัดเก็บจากหน่วยภาษีที่มีลักษณะพิเศษตามที่กฎหมายกำหนด และมีรายได้เกิดขึ้นตามเกณฑ์ที่กำหนด ซึ่งโดยปกติจัดเก็บเป็นรายปี รายได้ที่ได้รับในปีใด ผู้มีเงินได้มีหน้าที่ต้องนำไปแสดงรายการด้วยตนเองตามแบบแสดงรายการภาษีที่กำหนด ภายในเดือนมกราคมถึงเดือนมีนาคมของปีถัดไป
+                        </p>
+                    </div>
+
+                    <div class="card-data">
+                        <h3 class="text-xl md:text-2xl font-black text-cyan-300 mb-4">เจตนารมณ์ของรัฐ</h3>
+                        <p class="text-base md:text-lg text-slate-300 leading-relaxed mb-4">
+                            บทบัญญัติแห่งประมวลรัษฎากรได้กำหนดให้บุคคลธรรมดาที่มีเงินได้ในปีภาษีที่ล่วงมาแล้ว มีหน้าที่ต้องยื่นแบบแสดงรายการและชำระภาษี ผู้มีเงินได้บางกรณีกฎหมายยังกำหนดให้ยื่นแบบเสียภาษีตอนครึ่งปี สำหรับรายได้ที่เกิดขึ้นจริงในช่วงครึ่งปีแรก เพื่อเป็นการบรรเทาภาระภาษีที่ต้องชำระ
+                        </p>
+                        <p class="text-base md:text-lg text-slate-300 leading-relaxed">
+                            นอกจากนี้ เงินได้บางกรณีกฎหมายยังกำหนดให้ผู้จ่ายทำหน้าที่หักภาษี ณ ที่จ่ายจากเงินได้ที่จ่าย เพื่อให้มีการทยอยชำระภาษีด้วยเช่นกัน การจัดเก็บนี้ดำเนินการโดยกรมสรรพากร
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-who" class="content-section">
+            <div class="max-w-4xl mx-auto pb-10">
+                <div class="inline-block px-4 py-1 rounded-full border border-cyan-500/50 bg-cyan-950/30 text-cyan-400 font-black text-xs md:text-sm tracking-widest mb-4 md:mb-6">หมวดหมู่ที่ 2</div>
+                <h2 class="text-3xl md:text-5xl font-black text-white mb-6 md:mb-8 tracking-wide drop-shadow-lg">องค์ประกอบหน่วยภาษีที่ต้องรับผิดชอบ</h2>
+                
+                <p class="text-lg md:text-xl text-slate-300 leading-relaxed mb-6 md:mb-8">ตามกฎหมายประมวลรัษฎากร กำหนดให้บุคคลธรรมดาที่มีเงินได้มีหน้าที่ต้องเสียภาษี โดยได้กำหนดหน่วยภาษีเงินได้ไว้ แบ่งออกเป็น 5 สถานะหลัก ดังต่อไปนี้</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                    <div class="card-data border-t-4 border-t-blue-500 flex items-start gap-4 md:gap-6">
+                        <div class="w-12 h-12 md:w-16 md:h-16 rounded-full bg-blue-900/50 border-2 border-blue-400 flex items-center justify-center text-xl md:text-3xl font-black text-blue-300 shrink-0">1</div>
+                        <div>
+                            <h4 class="text-xl md:text-2xl font-black text-white mb-2">บุคคลธรรมดา</h4>
+                            <p class="text-sm md:text-base text-slate-400 font-medium">ประชาชนทั่วไปที่มีสถานะเป็นบุคคลตามกฎหมายแพ่งและพาณิชย์</p>
+                        </div>
+                    </div>
+                    
+                    <div class="card-data border-t-4 border-t-indigo-500 flex items-start gap-4 md:gap-6">
+                        <div class="w-12 h-12 md:w-16 md:h-16 rounded-full bg-indigo-900/50 border-2 border-indigo-400 flex items-center justify-center text-xl md:text-3xl font-black text-indigo-300 shrink-0">2</div>
+                        <div>
+                            <h4 class="text-xl md:text-2xl font-black text-white mb-2">ห้างหุ้นส่วนสามัญที่ไม่ใช่นิติบุคคล</h4>
+                            <p class="text-sm md:text-base text-slate-400 font-medium">การรวมตัวกันของบุคคลเพื่อกระทำกิจการร่วมกันโดยไม่ได้จดทะเบียนเป็นนิติบุคคล</p>
+                        </div>
+                    </div>
+
+                    <div class="card-data border-t-4 border-t-purple-500 flex items-start gap-4 md:gap-6">
+                        <div class="w-12 h-12 md:w-16 md:h-16 rounded-full bg-purple-900/50 border-2 border-purple-400 flex items-center justify-center text-xl md:text-3xl font-black text-purple-300 shrink-0">3</div>
+                        <div>
+                            <h4 class="text-xl md:text-2xl font-black text-white mb-2">ผู้ถึงแก่ความตายระหว่างปีภาษี</h4>
+                            <p class="text-sm md:text-base text-slate-400 font-medium">บุคคลธรรมดาที่เสียชีวิตลงในระหว่างปีภาษีนั้น ภาระภาษีจะตกอยู่กับผู้จัดการมรดกในการจัดการยื่นประเมิน</p>
+                        </div>
+                    </div>
+
+                    <div class="card-data border-t-4 border-t-fuchsia-500 flex items-start gap-4 md:gap-6">
+                        <div class="w-12 h-12 md:w-16 md:h-16 rounded-full bg-fuchsia-900/50 border-2 border-fuchsia-400 flex items-center justify-center text-xl md:text-3xl font-black text-fuchsia-300 shrink-0">4</div>
+                        <div>
+                            <h4 class="text-xl md:text-2xl font-black text-white mb-2">กองมรดกที่ยังไม่ได้แบ่ง</h4>
+                            <p class="text-sm md:text-base text-slate-400 font-medium">ทรัพย์สินของผู้ตายที่สร้างรายได้ในระหว่างที่ยังมิได้ถูกจัดสรรให้แก่ทายาทตามกฎหมาย</p>
+                        </div>
+                    </div>
+
+                    <div class="card-data border-t-4 border-t-pink-500 flex items-start gap-4 md:gap-6 md:col-span-2">
+                        <div class="w-12 h-12 md:w-16 md:h-16 rounded-full bg-pink-900/50 border-2 border-pink-400 flex items-center justify-center text-xl md:text-3xl font-black text-pink-300 shrink-0">5</div>
+                        <div>
+                            <h4 class="text-xl md:text-2xl font-black text-white mb-2">คณะบุคคลที่ไม่ใช่นิติบุคคล</h4>
+                            <p class="text-sm md:text-base text-slate-400 font-medium">กลุ่มบุคคลที่ตกลงร่วมกันกระทำการใดกระทำการหนึ่งโดยไม่ได้จดทะเบียนรับรองสถานะนิติบุคคล</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-principles" class="content-section">
+            <div class="max-w-4xl mx-auto pb-10">
+                <div class="inline-block px-4 py-1 rounded-full border border-cyan-500/50 bg-cyan-950/30 text-cyan-400 font-black text-xs md:text-sm tracking-widest mb-4 md:mb-6">หมวดหมู่ที่ 3</div>
+                <h2 class="text-3xl md:text-5xl font-black text-white mb-6 md:mb-8 tracking-wide drop-shadow-lg">ทฤษฎีและหลักการจัดเก็บรายได้ของรัฐ</h2>
+                
+                <p class="text-lg md:text-xl text-slate-300 leading-relaxed mb-6 md:mb-8">การจัดเก็บภาษีเงินได้บุคคลธรรมดา มีหลักการจัดเก็บ แบ่งเป็น 2 หลักการ ซึ่งเป็นรากฐานสำคัญในการพิจารณาเขตอำนาจรัฐเหนือทรัพย์สินของบุคคล</p>
+
+                <div class="space-y-6 md:space-y-8">
+                    <div class="card-data border-l-[6px] md:border-l-[8px] border-l-amber-500 relative overflow-hidden">
+                        <div class="absolute right-0 top-0 w-32 h-full bg-gradient-to-l from-amber-500/20 to-transparent pointer-events-none"></div>
+                        <h3 class="text-2xl md:text-3xl font-black text-amber-400 mb-4 tracking-widest">หลักแหล่งเงินได้ หรือ Source Rule</h3>
+                        <p class="text-base md:text-lg text-slate-300 leading-relaxed">
+                            หลักแหล่งเงินได้ ถูกนำมาบังคับใช้สำหรับเงินได้ที่เกิดขึ้นในประเทศไทย เนื่องจากหน้าที่งาน หรือกิจการที่ทำในประเทศไทย หรือกิจการของนายจ้างในประเทศไทย หรือทรัพย์สินที่อยู่ในประเทศไทย กล่าวคือ หากกระบวนการสร้างความมั่งคั่งเกิดขึ้นบนแผ่นดินของรัฐ รัฐย่อมมีความชอบธรรมในการจัดเก็บภาษีโดยปราศจากข้อโต้แย้ง
+                        </p>
+                    </div>
+
+                    <div class="card-data border-l-[6px] md:border-l-[8px] border-l-emerald-500 relative overflow-hidden">
+                        <div class="absolute right-0 top-0 w-32 h-full bg-gradient-to-l from-emerald-500/20 to-transparent pointer-events-none"></div>
+                        <h3 class="text-2xl md:text-3xl font-black text-emerald-400 mb-4 tracking-widest">หลักถิ่นที่อยู่ หรือ Resident Rule</h3>
+                        <p class="text-base md:text-lg text-slate-300 leading-relaxed mb-4">
+                            หลักถิ่นที่อยู่ บังคับใช้สำหรับผู้ที่มีถิ่นที่อยู่ในประเทศไทยรวมกันถึง 180 วันในปีภาษีใด การพำนักอาศัยตามระยะเวลาดังกล่าวถือเป็นการรับสิทธิประโยชน์จากโครงสร้างพื้นฐานของรัฐ
+                        </p>
+                        <p class="text-base md:text-lg text-slate-300 leading-relaxed">
+                            บุคคลกลุ่มนี้หากมีเงินได้จากแหล่งเงินได้ในต่างประเทศ เนื่องจากหน้าที่งานหรือกิจการที่ทำในต่างประเทศ หรือเนื่องจากทรัพย์สินที่อยู่ในต่างประเทศ และผู้มีเงินได้นำเงินได้นั้นเข้ามาในประเทศไทยภายในปีภาษีเดียวกับปีที่เกิดเงินได้นั้น จะต้องนำทรัพย์สินดังกล่าวมารวมคำนวณเพื่อเสียภาษีอากรให้แก่รัฐ
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-types" class="content-section">
+            <div class="max-w-4xl mx-auto pb-10">
+                <div class="inline-block px-4 py-1 rounded-full border border-cyan-500/50 bg-cyan-950/30 text-cyan-400 font-black text-xs md:text-sm tracking-widest mb-4 md:mb-6">หมวดหมู่ที่ 4</div>
+                <h2 class="text-3xl md:text-5xl font-black text-white mb-6 md:mb-8 tracking-wide drop-shadow-lg">ประเภทเงินได้พึงประเมินทั้ง 8 ประการ</h2>
+                
+                <p class="text-base md:text-lg text-slate-300 leading-relaxed mb-6 md:mb-8">
+                    เงินได้พึงประเมิน หมายถึง เงินได้อันเข้าลักษณะพึงต้องเสียภาษีเงินได้ ซึ่งเกิดจากหน้าที่งานที่ทำ กิจการที่ทำ หรือเนื่องจากทรัพย์สิน ได้แก่ เงิน ทรัพย์สิน ประโยชน์อื่นใดที่คำนวณได้เป็นตัวเงิน เงินภาษีที่ผู้จ่ายออกแทน หรือเครดิตภาษีตามที่กฎหมายกำหนด ปัจจุบันประมวลรัษฎากรแบ่งประเภทเงินได้พึงประเมิน เป็น 8 ประเภท ดังรายละเอียดต่อไปนี้
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="card-data bg-gradient-to-br from-slate-900 to-slate-800">
+                        <div class="text-cyan-400 font-black text-lg md:text-xl mb-2">ประเภทที่ 1</div>
+                        <p class="text-sm md:text-base text-slate-300">เงินได้จากการจ้างแรงงาน เช่น เงินเดือน ค่าจ้าง เบี้ยเลี้ยง โบนัส บำเหน็จบำนาญ เงินค่าเช่าบ้าน</p>
+                    </div>
+                    <div class="card-data bg-gradient-to-br from-slate-900 to-slate-800">
+                        <div class="text-cyan-400 font-black text-lg md:text-xl mb-2">ประเภทที่ 2</div>
+                        <p class="text-sm md:text-base text-slate-300">เงินได้เนื่องจากหน้าที่หรือตำแหน่งงานที่ทำ หรือจากการรับทำงานให้ เช่น ค่าธรรมเนียม ค่านายหน้า ส่วนลด เบี้ยประชุม บำเหน็จ โบนัส</p>
+                    </div>
+                    <div class="card-data bg-gradient-to-br from-slate-900 to-slate-800">
+                        <div class="text-cyan-400 font-black text-lg md:text-xl mb-2">ประเภทที่ 3</div>
+                        <p class="text-sm md:text-base text-slate-300">ค่าแห่งกู๊ดวิลล์ ค่าแห่งลิขสิทธิ์ หรือสิทธิอย่างอื่น เงินปี หรือเงินได้ที่มีลักษณะเป็นเงินรายปีอันได้มาจากพินัยกรรม นิติกรรมอย่างอื่น หรือคำพิพากษาของศาล</p>
+                    </div>
+                    <div class="card-data bg-gradient-to-br from-slate-900 to-slate-800">
+                        <div class="text-cyan-400 font-black text-lg md:text-xl mb-2">ประเภทที่ 4</div>
+                        <p class="text-sm md:text-base text-slate-300">ดอกเบี้ย เงินปันผล เงินส่วนแบ่งกำไร เงินลดทุน เงินเพิ่มทุน ผลประโยชน์ที่ได้จากการโอนหุ้น</p>
+                    </div>
+                    <div class="card-data bg-gradient-to-br from-slate-900 to-slate-800">
+                        <div class="text-cyan-400 font-black text-lg md:text-xl mb-2">ประเภทที่ 5</div>
+                        <p class="text-sm md:text-base text-slate-300">เงินหรือผลประโยชน์อื่นที่ได้จากการให้เช่าทรัพย์สิน การผิดสัญญาเช่าซื้อทรัพย์สิน หรือการผิดสัญญาซื้อขายเงินผ่อน</p>
+                    </div>
+                    <div class="card-data bg-gradient-to-br from-slate-900 to-slate-800">
+                        <div class="text-cyan-400 font-black text-lg md:text-xl mb-2">ประเภทที่ 6</div>
+                        <p class="text-sm md:text-base text-slate-300">เงินได้จากวิชาชีพอิสระ เช่น วิชาชีพกฎหมาย การประกอบโรคศิลปะ วิศวกรรม สถาปัตยกรรม การบัญชี ประณีตศิลปกรรม หรือวิชาชีพอื่นตามพระราชกฤษฎีกา</p>
+                    </div>
+                    <div class="card-data bg-gradient-to-br from-slate-900 to-slate-800">
+                        <div class="text-cyan-400 font-black text-lg md:text-xl mb-2">ประเภทที่ 7</div>
+                        <p class="text-sm md:text-base text-slate-300">เงินได้จากการรับเหมาที่ผู้รับเหมาต้องลงทุนด้วยการจัดหาสัมภาระในส่วนสำคัญนอกจากเครื่องมือ เช่น การรับเหมาก่อสร้าง</p>
+                    </div>
+                    <div class="card-data bg-gradient-to-br from-slate-900 to-slate-800">
+                        <div class="text-cyan-400 font-black text-lg md:text-xl mb-2">ประเภทที่ 8</div>
+                        <p class="text-sm md:text-base text-slate-300">เงินได้จากการธุรกิจ การพาณิชย์ การเกษตร การอุตสาหกรรม การขนส่ง การขายอสังหาริมทรัพย์ หรือเงินได้จากการอื่นที่ไม่ได้ระบุไว้ในประเภทที่ 1 ถึงประเภทที่ 7</p>
+                    </div>
+                </div>
+                
+                <div class="mt-6 md:mt-8 card-data border-amber-500/50">
+                    <h3 class="text-xl md:text-2xl font-black text-amber-400 mb-4">เกณฑ์ขั้นต่ำในการยื่นแบบแสดงรายการ</h3>
+                    <ul class="space-y-3 text-slate-300 font-medium text-sm md:text-base">
+                        <li class="flex items-start gap-3"><span class="text-amber-500 font-black">▶</span> บุคคลธรรมดาและผู้ถึงแก่ความตายที่มีสถานะโสดและมีเงินเดือนเพียงอย่างเดียว ต้องมีเงินได้พึงประเมินเกิน 120,000 บาท</li>
+                        <li class="flex items-start gap-3"><span class="text-amber-500 font-black">▶</span> หากมีสถานะสมรสและมีเงินเดือนเพียงอย่างเดียว เกณฑ์จะปรับเป็นเกิน 220,000 บาท</li>
+                        <li class="flex items-start gap-3"><span class="text-amber-500 font-black">▶</span> หากมีเงินได้ประเภทอื่นสำหรับผู้มีสถานะโสด เกณฑ์คือเกิน 60,000 บาท และสถานะสมรสคือเกิน 120,000 บาท</li>
+                        <li class="flex items-start gap-3"><span class="text-amber-500 font-black">▶</span> ห้างหุ้นส่วนสามัญที่ไม่ใช่นิติบุคคลหรือคณะบุคคลที่ไม่ใช่นิติบุคคล รวมไปถึงกองมรดกที่ยังไม่ได้แบ่ง กำหนดเกณฑ์เงินได้พึงประเมินเกิน 60,000 บาท</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-deduct" class="content-section">
+            <div class="max-w-4xl mx-auto pb-10">
+                <div class="inline-block px-4 py-1 rounded-full border border-cyan-500/50 bg-cyan-950/30 text-cyan-400 font-black text-xs md:text-sm tracking-widest mb-4 md:mb-6">หมวดหมู่ที่ 5</div>
+                <h2 class="text-3xl md:text-5xl font-black text-white mb-6 md:mb-8 tracking-wide drop-shadow-lg">กลไกสิทธิลดหย่อนและยกเว้นภาษี</h2>
+                
+                <p class="text-base md:text-lg text-slate-300 leading-relaxed mb-6 md:mb-8">
+                    ค่าลดหย่อนและยกเว้นเป็นอีกหนึ่งองค์ประกอบในการคำนวณภาษี กฎหมายกำหนดให้นำไปหักออกจากเงินได้ได้อีกหลังจากหักค่าใช้จ่ายแล้ว โดยมีรายการที่สำคัญทางยุทธศาสตร์ดังต่อไปนี้
+                </p>
+
+                <div class="space-y-3 md:space-y-4">
+                    <div class="card-data flex flex-col md:flex-row justify-between md:items-center gap-2">
+                        <span class="text-lg md:text-xl font-bold text-slate-200">สิทธิผู้มีเงินได้</span>
+                        <span class="text-xl md:text-2xl font-black text-cyan-400 font-mono">60,000 บาท</span>
+                    </div>
+                    <div class="card-data flex flex-col md:flex-row justify-between md:items-center gap-2">
+                        <span class="text-lg md:text-xl font-bold text-slate-200">สิทธิคู่สมรสที่ไม่มีเงินได้</span>
+                        <span class="text-xl md:text-2xl font-black text-cyan-400 font-mono">60,000 บาท</span>
+                    </div>
+                    <div class="card-data flex flex-col md:flex-row justify-between md:items-center gap-2">
+                        <span class="text-lg md:text-xl font-bold text-slate-200">บุตรชอบด้วยกฎหมายและบุตรบุญธรรม (ต่อคน)</span>
+                        <span class="text-xl md:text-2xl font-black text-cyan-400 font-mono">30,000 บาท</span>
+                    </div>
+                    <div class="card-data flex flex-col gap-2">
+                        <div class="flex flex-col md:flex-row justify-between md:items-center gap-2">
+                            <span class="text-lg md:text-xl font-bold text-slate-200">ค่าอุปการะเลี้ยงดูบิดามารดาอายุ 60 ปีขึ้นไป (ต่อคน)</span>
+                            <span class="text-xl md:text-2xl font-black text-emerald-400 font-mono">30,000 บาท</span>
+                        </div>
+                        <p class="text-xs md:text-sm text-slate-400">บิดามารดาต้องมีเงินได้พึงประเมินในปีภาษีไม่เกิน 30,000 บาท</p>
+                    </div>
+                    <div class="card-data flex flex-col md:flex-row justify-between md:items-center gap-2">
+                        <span class="text-lg md:text-xl font-bold text-slate-200">ค่าอุปการะเลี้ยงดูคนพิการหรือทุพพลภาพ (ต่อคน)</span>
+                        <span class="text-xl md:text-2xl font-black text-emerald-400 font-mono">60,000 บาท</span>
+                    </div>
+                    
+                    <div class="card-data border-l-[4px] md:border-l-[6px] border-l-rose-500 mt-6 md:mt-8">
+                        <h4 class="text-xl md:text-2xl font-black text-rose-400 mb-4">กลุ่มการบริหารความเสี่ยงและการลงทุน</h4>
+                        <ul class="space-y-3 md:space-y-4 text-sm md:text-base">
+                            <li><strong class="text-white">ค่าเบี้ยประกันชีวิต:</strong> กรมธรรม์อายุ 10 ปีขึ้นไป หักค่าลดหย่อนสำหรับเงินได้เท่าที่จ่ายจริงแต่ไม่เกิน 100,000 บาท</li>
+                            <li><strong class="text-white">ค่าเบี้ยประกันสุขภาพ:</strong> หักค่าลดหย่อนเท่าที่จ่ายจริง แต่ไม่เกิน 15,000 บาท แต่เมื่อรวมเบี้ยประกันชีวิตต้องไม่เกิน 100,000 บาท</li>
+                            <li><strong class="text-white">กองทุนสำรองเลี้ยงชีพ:</strong> หักลดหย่อนได้ตามจำนวนที่ได้จ่ายไปจริงในปีภาษี แต่ไม่เกิน 10,000 บาท ส่วนที่เกิน 10,000 บาท แต่ไม่เกิน 490,000 บาท ซึ่งไม่เกินร้อยละ 15 ของค่าจ้างให้หักจากเงินได้</li>
+                            <li><strong class="text-white">กองทุนรวมเพื่อการเลี้ยงชีพ หรือ RMF:</strong> ได้รับยกเว้นเท่าที่จ่ายเงินค่าซื้อหน่วยลงทุน ในอัตราไม่เกินร้อยละ 15 ของเงินได้พึงประเมิน และต้องไม่เกิน 500,000 บาทเมื่อรวมกับสวัสดิการอื่นที่กำหนด</li>
+                        </ul>
+                    </div>
+
+                    <div class="card-data mt-6 md:mt-8">
+                        <h4 class="text-xl md:text-2xl font-black text-amber-400 mb-4">เงินบริจาคเพื่อประโยชน์สาธารณะ</h4>
+                        <p class="text-sm md:text-base text-slate-300 mb-2">เงินบริจาคสนับสนุนการศึกษา การกีฬาและอื่นๆ หักได้ 2 เท่าของที่จ่ายจริง แต่ไม่เกินร้อยละ 10 ของเงินได้หลังหักค่าใช้จ่ายและค่าลดหย่อนอื่นๆ</p>
+                        <p class="text-sm md:text-base text-slate-300">เงินบริจาคทั่วไป หักได้เท่าที่จ่ายจริง แต่ไม่เกินร้อยละ 10 ของเงินได้หลังหักค่าใช้จ่ายและค่าลดหย่อน</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-calc" class="content-section">
+            <div class="max-w-4xl mx-auto pb-10">
+                <div class="inline-block px-4 py-1 rounded-full border border-cyan-500/50 bg-cyan-950/30 text-cyan-400 font-black text-xs md:text-sm tracking-widest mb-4 md:mb-6">หมวดหมู่ที่ 6</div>
+                <h2 class="text-3xl md:text-5xl font-black text-white mb-6 md:mb-8 tracking-wide drop-shadow-lg">การคำนวณภาษีเงินได้</h2>
+                
+                <p class="text-base md:text-lg text-slate-300 leading-relaxed mb-6 md:mb-8">
+                    การคำนวณภาษีมีวิธีคำนวณ 2 วิธี ซึ่งระบบสารสนเทศของรัฐจะทำการเปรียบเทียบผลลัพธ์เพื่อบังคับใช้จำนวนภาษีที่สูงกว่าเพื่อรักษาผลประโยชน์ของชาติ
+                </p>
+
+                <div class="grid grid-cols-1 gap-6 md:gap-8">
+                    <div class="card-data bg-gradient-to-br from-slate-900 to-slate-800 border-2 border-cyan-500/50 shadow-[0_0_30px_rgba(6,182,212,0.15)] relative overflow-hidden">
+                        <div class="absolute right-0 top-0 w-64 h-full bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCI+PHBhdGggZD0iTTAgMGg0MHY0MEgweiIgZmlsbD0ibm9uZSIvPjxwYXRoIGQ9Ik0wIDEwaDQwTTAgMjBoNDBNMCAzMGg0ME0xMCAwdjQwTTIwIDB2NDBNMzAgMHY0MCIgc3Ryb2tlPSJyZ2JhKDU2LCAxODksIDI0OCwgMC4xKSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9zdmc+')] opacity-50"></div>
+                        <h3 class="text-2xl md:text-3xl font-black text-cyan-400 mb-4 md:mb-6 relative z-10">วิธีที่ 1 : การประเมินฐานเงินได้สุทธิขั้นสมบูรณ์</h3>
+                        <p class="text-slate-300 mb-4 md:mb-6 relative z-10 text-sm md:text-lg">คำนวณภาษีจากเงินได้สุทธิประกอบด้วยส่วนสำคัญ ได้แก่ เงินได้พึงประเมิน หักเงินได้ที่ได้รับยกเว้น หักค่าใช้จ่าย หักค่าลดหย่อน หักเงินบริจาค แล้วจึงนำเงินได้สุทธินั้นไปคำนวณภาษีตามบัญชีอัตราภาษีเงินได้บุคคลธรรมดา</p>
+                        
+                        <div class="bg-black/60 p-4 md:p-6 rounded-xl font-mono text-sm md:text-lg border border-cyan-900 relative z-10">
+                            <div class="flex justify-between text-white border-b border-slate-700 pb-2 mb-2"><span>เงินได้พึงประเมิน</span><span>[ยอดรวม]</span></div>
+                            <div class="flex justify-between text-rose-400 border-b border-slate-700 pb-2 mb-2"><span>หัก เงินได้ที่ได้รับยกเว้น</span><span>[ยอดหัก]</span></div>
+                            <div class="flex justify-between text-rose-400 border-b border-slate-700 pb-2 mb-2"><span>หัก ค่าใช้จ่าย</span><span>[ยอดหัก]</span></div>
+                            <div class="flex justify-between text-rose-400 border-b border-slate-700 pb-2 mb-2"><span>หัก ค่าลดหย่อน</span><span>[ยอดหัก]</span></div>
+                            <div class="flex justify-between text-rose-400 border-b border-slate-700 pb-2 mb-2"><span>หัก เงินบริจาค</span><span>[ยอดหัก]</span></div>
+                            <div class="flex justify-between text-cyan-300 font-black pt-4 text-xl md:text-2xl"><span>เงินได้สุทธิ</span><span>[ยอดประเมิน]</span></div>
+                        </div>
+                        <div class="mt-4 md:mt-6 text-center text-lg md:text-xl font-black text-amber-400 bg-amber-950/30 py-3 md:py-4 rounded-xl border border-amber-500/30 relative z-10">
+                            ภาษีที่ต้องชำระ = เงินได้สุทธิ x อัตราภาษีก้าวหน้า 5% - 35%
+                        </div>
+                    </div>
+
+                    <div class="card-data bg-gradient-to-br from-slate-900 to-slate-800 border-2 border-emerald-500/50 shadow-[0_0_30px_rgba(16,185,129,0.15)]">
+                        <h3 class="text-2xl md:text-3xl font-black text-emerald-400 mb-4 md:mb-6">วิธีที่ 2 : การคำนวณฐานรายรับเบื้องต้น</h3>
+                        <p class="text-slate-300 mb-4 md:mb-6 text-sm md:text-lg">คำนวณจากเงินได้พึงประเมินตั้งแต่ 120,000 บาทขึ้นไป โดยไม่หักค่าใช้จ่ายหรือหักค่าลดหย่อนใดๆ คูณด้วยอัตราภาษีร้อยละ 0.5 ทั้งนี้กฎหมายกำหนดเงื่อนไขให้ผู้มีเงินได้ต้องมีเงินได้หลายประเภท โดยไม่นำเงินได้ประเภทที่ 1 เข้ามารวมประมวลผลในวิธีนี้</p>
+                        
+                        <div class="text-center text-lg md:text-xl font-black text-emerald-400 bg-emerald-950/30 py-3 md:py-4 rounded-xl border border-emerald-500/30 px-2">
+                            ภาษีที่ต้องชำระ = เงินได้พึงประเมินซึ่งไม่รวมเงินเดือน x 0.5%
+                        </div>
+
+                        <p class="mt-4 md:mt-6 text-slate-400 italic text-xs md:text-sm">คำเตือนทางกฎหมาย: เมื่อคำนวณภาษีตามวิธีที่ 1 แล้ว ต้องพิจารณาว่า จะต้องคำนวณภาษีตามวิธีที่ 2 ด้วยหรือไม่ โดยให้นำจำนวนภาษีที่คำนวณได้มาเปรียบเทียบกัน โดยให้ถือเอาจำนวนภาษีที่สูงกว่าเป็นเงินภาษีที่ต้องเสียสำหรับปีภาษีนั้น</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-penalty" class="content-section">
+            <div class="max-w-4xl mx-auto pb-10">
+                <div class="inline-block px-4 py-1 rounded-full border border-cyan-500/50 bg-cyan-950/30 text-cyan-400 font-black text-xs md:text-sm tracking-widest mb-4 md:mb-6">หมวดหมู่ที่ 7</div>
+                <h2 class="text-3xl md:text-5xl font-black text-white mb-6 md:mb-8 tracking-wide drop-shadow-lg">บทบัญญัติทางกฎหมายและบทลงโทษ</h2>
+                
+                <div class="mb-8 md:mb-10 card-data">
+                    <h3 class="text-xl md:text-2xl font-black text-amber-400 mb-4">กำหนดการยื่นแบบแสดงรายการ</h3>
+                    <ul class="space-y-3 md:space-y-4 text-slate-300 text-sm md:text-lg">
+                        <li class="flex gap-3 md:gap-4"><span class="text-cyan-400 font-black text-xl md:text-2xl leading-none">▶</span> สำหรับผู้มีเงินได้ในกรณีทั่วไปตั้งแต่เงินได้ประเภทที่ 1-8 ที่ได้รับในระหว่างปีภาษีที่ล่วงมาแล้ว ให้ยื่นแบบภายในเดือนมีนาคมของปีภาษีถัดไป แบบ ภ.ง.ด.90</li>
+                        <li class="flex gap-3 md:gap-4"><span class="text-cyan-400 font-black text-xl md:text-2xl leading-none">▶</span> สำหรับผู้มีเงินได้จากการจ้างแรงงานประเภทที่ 1 เพียงอย่างเดียว ให้ยื่นแบบภายในเดือนมีนาคมของปีภาษีถัดไป แบบ ภ.ง.ด.91</li>
+                        <li class="flex gap-3 md:gap-4"><span class="text-cyan-400 font-black text-xl md:text-2xl leading-none">▶</span> สำหรับผู้มีเงินได้ประเภทที่ 5-8 ที่ได้รับมาตั้งแต่เดือนมกราคมถึงเดือนมิถุนายน ให้ยื่นแบบภายในเดือนกรกฎาคมถึงเดือนกันยายนของปีภาษีนั้น แบบ ภ.ง.ด.94 ครึ่งปี</li>
+                    </ul>
+                </div>
+
+                <h3 class="text-2xl md:text-3xl font-black text-rose-500 mb-4 md:mb-6 drop-shadow-[0_0_15px_rgba(244,63,94,0.5)]">ความผิดและบทลงโทษอาญาแผ่นดิน</h3>
+                <p class="text-slate-300 mb-6 text-sm md:text-lg">หากบุคคลใดยื่นแบบภายในกำหนดแต่ชำระภาษีไม่ครบถ้วน หรือยื่นแบบล่าช้า ละเลย หรือหลีกเลี่ยงการยื่นแบบ จะต้องเสียเงินเพิ่มและเบี้ยปรับตามกฎหมายกำหนด และหากฝ่าฝืนไม่ยอมชำระ ก็ต้องรับโทษทางอาญาด้วย ซึ่งมีบทลงโทษดังนี้</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                    <div class="card-data border-t-4 border-t-rose-600">
+                        <h4 class="text-lg md:text-xl font-black text-white mb-2">อัตราเงินเพิ่มค้างชำระ</h4>
+                        <p class="text-sm md:text-base text-slate-400">กรณีไม่ชำระภาษีภายในกำหนดเวลา จะต้องเสียเงินเพิ่มอีกร้อยละ 1.5 ต่อเดือน ของเงินภาษีที่ต้องชำระนับแต่วันพ้นกำหนดเวลา</p>
+                    </div>
+                    
+                    <div class="card-data border-t-4 border-t-rose-600">
+                        <h4 class="text-lg md:text-xl font-black text-white mb-2">เบี้ยปรับการประเมิน</h4>
+                        <p class="text-sm md:text-base text-slate-400">กรณีเจ้าพนักงานตรวจสอบออกหมายเรียกและปรากฏว่าไม่ได้ยื่นแบบ หรือชำระขาด จะต้องรับผิดเสียเบี้ยปรับอีก 1 เท่า หรือ 2 เท่าของภาษีที่ต้องชำระ แล้วแต่กรณี</p>
+                    </div>
+
+                    <div class="card-data border-t-4 border-t-red-600">
+                        <h4 class="text-lg md:text-xl font-black text-white mb-2">โทษปรับฐานละเมิด</h4>
+                        <p class="text-sm md:text-base text-slate-400">กรณีไม่ยื่นแบบแสดงรายการ ภ.ง.ด.90 ภ.ง.ด.91 หรือ ภ.ง.ด.94 ภายในกำหนดเวลา ต้องระวางโทษปรับทางอาญาไม่เกิน 2,000 บาท</p>
+                    </div>
+
+                    <div class="card-data border-t-4 border-t-red-600">
+                        <h4 class="text-lg md:text-xl font-black text-white mb-2">โทษจำคุกฐานฉ้อโกง</h4>
+                        <p class="text-sm md:text-base text-slate-400">กรณีจงใจ แจ้งข้อความเท็จ หรือแสดงหลักฐานเท็จหรือฉ้อโกง มีโทษจำคุกตั้งแต่ 3 เดือนถึง 7 ปี และปรับตั้งแต่ 2,000 บาทถึง 200,000 บาท</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const SystemArchive = {
+            createDataStreams() {
+                const container = document.getElementById('data-streams-container');
+                for (let i = 0; i < 30; i++) {
+                    const stream = document.createElement('div');
+                    stream.className = 'data-stream';
+                    stream.style.left = `${Math.random() * 100}%`;
+                    stream.style.animationDuration = `${Math.random() * 3 + 2}s`;
+                    stream.style.animationDelay = `${Math.random() * 5}s`;
+                    container.appendChild(stream);
+                }
+            },
+            switchSection(sectionId, btnElement) {
+                document.querySelectorAll('.content-section').forEach(sec => {
+                    sec.classList.remove('active');
+                });
+                document.querySelectorAll('.nav-item').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                
+                const target = document.getElementById(sectionId);
+                if (target) {
+                    target.classList.add('active');
+                    target.scrollTop = 0;
+                }
+                if (btnElement) {
+                    btnElement.classList.add('active');
+                    // Ensure the button scrolls into view on mobile
+                    btnElement.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                }
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            SystemArchive.createDataStreams();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>TAXOPIA - เกมจำลองภาษี</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600;800;900&display=swap');
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #050505;
+            font-family: Kanit, sans-serif;
+            color: #ffffff;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        .bg-cyber-grid {
+            background-size: 60px 60px;
+            background-image:
+                linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+            animation: pan-bg 40s linear infinite;
+        }
+
+        @keyframes pan-bg {
+            0% { background-position: 0 0; }
+            100% { background-position: 60px 60px; }
+        }
+
+        .ambient-particles {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: radial-gradient(circle, rgba(255,255,255,0.1) 2px, transparent 2px);
+            background-size: 100px 100px;
+            animation: float-particles 20s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes float-particles {
+            0% { transform: translateY(0) scale(1); opacity: 0.3; }
+            50% { transform: translateY(-50px) scale(1.2); opacity: 0.6; }
+            100% { transform: translateY(-100px) scale(1); opacity: 0.3; }
+        }
+
+        .radar-ring {
+            position: absolute;
+            border-radius: 50%;
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: inset 0 0 40px rgba(245, 158, 11, 0.05), 0 0 40px rgba(245, 158, 11, 0.05);
+            pointer-events: none;
+        }
+
+        .radar-1 { width: 120vmin; height: 120vmin; border-style: dashed; animation: spin-slow 60s linear infinite; }
+        .radar-2 { width: 90vmin; height: 90vmin; border: 2px solid rgba(56, 189, 248, 0.15); animation: spin-slow-reverse 45s linear infinite; }
+        .radar-3 { width: 60vmin; height: 60vmin; border-top: 2px solid rgba(16, 185, 129, 0.4); animation: spin-fast 20s linear infinite; }
+
+        @keyframes spin-slow { 100% { transform: translate(-50%, -50%) rotate(360deg); } }
+        @keyframes spin-slow-reverse { 100% { transform: translate(-50%, -50%) rotate(-360deg); } }
+        @keyframes spin-fast { 100% { transform: translate(-50%, -50%) rotate(360deg); } }
+
+        .glass-panel {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.8) 0%, rgba(0, 0, 0, 0.9) 100%);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.9), inset 0 0 20px rgba(255, 255, 255, 0.02);
+        }
+
+        .text-glow-gold {
+            background: linear-gradient(180deg, #fffbeb 0%, #fde68a 50%, #d97706 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 40px rgba(245, 158, 11, 1);
+        }
+
+        .board-tile {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: inset 0 0 20px rgba(0,0,0,1);
+            overflow: hidden;
+        }
+
+        .board-tile::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 5px;
+        }
+
+        .tile-system::before { background: #94a3b8; box-shadow: 0 0 10px #94a3b8; }
+        .tile-family::before { background: #3b82f6; box-shadow: 0 0 10px #3b82f6; }
+        .tile-insurance::before { background: #ec4899; box-shadow: 0 0 10px #ec4899; }
+        .tile-fund::before { background: #10b981; box-shadow: 0 0 10px #10b981; }
+        .tile-donation::before { background: #fb7185; box-shadow: 0 0 10px #fb7185; }
+        .tile-income::before { background: #eab308; box-shadow: 0 0 10px #eab308; }
+        .tile-hr::before { background: #f97316; box-shadow: 0 0 10px #f97316; }
+        .tile-event::before { background: #a855f7; box-shadow: 0 0 10px #a855f7; }
+        .tile-hazard::before { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+        .tile-expense::before { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+        .tile-action_skip::before { background: #8b5cf6; box-shadow: 0 0 10px #8b5cf6; }
+        .tile-action_move::before { background: #8b5cf6; box-shadow: 0 0 10px #8b5cf6; }
+        .tile-income_fixed::before { background: #10b981; box-shadow: 0 0 10px #10b981; }
+        .tile-payday::before { background: #f59e0b; box-shadow: 0 0 10px #f59e0b; }
+
+        .board-tile:active { transform: scale(0.9); z-index: 30; box-shadow: 0 0 40px rgba(255,255,255,0.3); }
+        .board-corner { background: linear-gradient(135deg, rgba(30,41,59,1) 0%, rgba(0,0,0,1) 100%); border: 2px solid #fbbf24; }
+
+        .player-hud {
+            position: absolute;
+            transition: all 0.7s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 40;
+            width: clamp(140px, 25vw, 240px);
+        }
+
+        .hud-active {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px rgba(251, 191, 36, 0.8), inset 0 0 20px rgba(251, 191, 36, 0.5);
+            border-color: #fcd34d !important;
+            z-index: 45;
+        }
+
+        .dice-container {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            perspective: 1200px;
+        }
+
+        .dice-3d {
+            width: 80px;
+            height: 80px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 2s cubic-bezier(0.1, 0.9, 0.2, 1);
+        }
+
+        .dice-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1e293b 0%, #020617 100%);
+            border: 3px solid #f59e0b;
+            border-radius: 16px;
+            box-shadow: inset 0 0 30px rgba(245, 158, 11, 0.4);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            backface-visibility: hidden;
+        }
+
+        .dice-dot {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: #fde68a;
+            border-radius: 50%;
+            box-shadow: 0 0 15px #d97706, inset 0 0 5px #ffffff;
+        }
+
+        .face-1 { transform: rotateY(0deg) translateZ(40px); }
+        .face-2 { transform: rotateY(90deg) translateZ(40px); }
+        .face-3 { transform: rotateX(90deg) translateZ(40px); }
+        .face-4 { transform: rotateX(-90deg) translateZ(40px); }
+        .face-5 { transform: rotateY(-90deg) translateZ(40px); }
+        .face-6 { transform: rotateY(180deg) translateZ(40px); }
+
+        .ticker-wrap {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 35px;
+            background: rgba(0, 0, 0, 0.9);
+            border-top: 1px solid rgba(245, 158, 11, 0.4);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            z-index: 150;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.8);
+        }
+
+        .ticker-move {
+            display: inline-block;
+            white-space: nowrap;
+            padding-left: 100%;
+            animation: ticker 25s linear infinite;
+            font-size: 0.8rem;
+            color: #fbbf24;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        @keyframes ticker {
+            0% { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-100%, 0, 0); }
+        }
+
+        .text-fluid-xs { font-size: clamp(0.4rem, 1.5vmin, 0.75rem); }
+        .text-fluid-sm { font-size: clamp(0.55rem, 2vmin, 0.85rem); }
+        .text-fluid-base { font-size: clamp(0.8rem, 3vmin, 1.1rem); }
+        .text-fluid-lg { font-size: clamp(1.2rem, 4vmin, 1.8rem); }
+        .text-fluid-xl { font-size: clamp(1.8rem, 6vmin, 3rem); }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.4); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #d97706, #b45309); border-radius: 10px; }
+
+        .card-3d-container {
+            perspective: 2000px;
+            width: 340px;
+            height: 520px;
+            margin: 0 auto 20px auto;
+        }
+
+        .card-3d-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform-style: preserve-3d;
+        }
+
+        .card-3d-container.flipped .card-3d-inner { transform: rotateY(180deg); }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 28px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.9);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 3px solid rgba(255,255,255,0.4);
+        }
+
+        .card-front {
+            background: linear-gradient(135deg, #1e293b 0%, #020617 100%);
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card-back {
+            transform: rotateY(180deg);
+            background: linear-gradient(135deg, #0f172a 0%, #000000 100%);
+        }
+
+        .card-glare {
+            position: absolute;
+            top: -100%; left: -100%;
+            width: 300%; height: 300%;
+            background: linear-gradient(45deg, rgba(255,255,255,0) 45%, rgba(255,255,255,0.3) 50%, rgba(255,255,255,0) 55%);
+            transform: rotate(30deg);
+            animation: glare-sweep 5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+            pointer-events: none;
+        }
+
+        @keyframes glare-sweep {
+            0% { transform: translateY(-100%) rotate(30deg); }
+            100% { transform: translateY(100%) rotate(30deg); }
+        }
+
+        .event-modal-box {
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(0, 0, 0, 0.98) 100%);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 80px rgba(0, 0, 0, 1), inset 0 0 30px rgba(255, 255, 255, 0.05);
+            transform: scale(0.8);
+            opacity: 0;
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .event-modal-active .event-modal-box {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        .glow-button {
+            position: relative;
+            overflow: hidden;
+        }
+        .glow-button::after {
+            content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, transparent 60%);
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .glow-button:hover::after { opacity: 1; }
+    </style>
+</head>
+<body class="w-[100dvw] h-[100dvh] flex flex-col relative select-none bg-slate-950 overflow-hidden">
+
+    <main id="screen-game" class="absolute inset-0 z-10 bg-[#020617] overflow-hidden">
+        <div class="absolute inset-0 bg-cyber-grid opacity-20 pointer-events-none"></div>
+        <div class="ambient-particles"></div>
+        
+        <div class="absolute inset-0 z-0 pointer-events-none overflow-hidden flex items-center justify-center">
+            <div class="radar-ring radar-1"></div>
+            <div class="radar-ring radar-2"></div>
+            <div class="radar-ring radar-3"></div>
+        </div>
+
+        <div id="hud-1" class="player-hud top-4 left-4 md:top-8 md:left-8 hidden glass-panel rounded-2xl p-4 border-blue-500/70">
+            <div class="flex items-center gap-4 border-b border-slate-700 pb-3 mb-3">
+                <div class="w-12 h-12 rounded-full bg-gradient-to-br from-blue-500 to-blue-800 border-2 border-white flex items-center justify-center font-black text-lg shadow-[0_0_20px_#2563eb]">P1</div>
+                <div class="flex-1 min-w-0">
+                    <div class="font-black text-white text-fluid-base truncate tracking-wide">ผู้เล่นที่ 1</div>
+                    <div class="text-fluid-sm text-slate-400 font-medium" id="laps-1">รอบบัญชี: 0/3</div>
+                </div>
+            </div>
+            <div class="bg-slate-950/80 p-3 rounded-xl mb-3 text-center border border-slate-800 shadow-inner">
+                <div class="text-xs md:text-sm text-slate-400 mb-1 font-semibold tracking-widest">จำนวนเงินสุทธิ</div>
+                <div class="font-mono font-black text-emerald-400 text-fluid-lg tracking-wider drop-shadow-md" id="cash-1">฿0</div>
+            </div>
+            <button onclick="UIEngine.openInventory(1)" class="w-full bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 rounded-xl text-xs md:text-sm py-3 text-slate-200 font-bold border border-slate-600 shadow-lg transition-all active:scale-95">ตรวจสอบคลังการ์ด</button>
+        </div>
+
+        <div id="hud-2" class="player-hud top-4 right-4 md:top-8 md:right-8 hidden glass-panel rounded-2xl p-4 border-rose-500/70">
+            <div class="flex items-center gap-4 border-b border-slate-700 pb-3 mb-3 flex-row-reverse text-right">
+                <div class="w-12 h-12 rounded-full bg-gradient-to-br from-rose-500 to-rose-800 border-2 border-white flex items-center justify-center font-black text-lg shadow-[0_0_20px_#e11d48]">P2</div>
+                <div class="flex-1 min-w-0">
+                    <div class="font-black text-white text-fluid-base truncate tracking-wide">ผู้เล่นที่ 2</div>
+                    <div class="text-fluid-sm text-slate-400 font-medium" id="laps-2">รอบบัญชี: 0/3</div>
+                </div>
+            </div>
+            <div class="bg-slate-950/80 p-3 rounded-xl mb-3 text-center border border-slate-800 shadow-inner">
+                <div class="text-xs md:text-sm text-slate-400 mb-1 font-semibold tracking-widest">จำนวนเงินสุทธิ</div>
+                <div class="font-mono font-black text-emerald-400 text-fluid-lg tracking-wider drop-shadow-md" id="cash-2">฿0</div>
+            </div>
+            <button onclick="UIEngine.openInventory(2)" class="w-full bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 rounded-xl text-xs md:text-sm py-3 text-slate-200 font-bold border border-slate-600 shadow-lg transition-all active:scale-95">ตรวจสอบคลังการ์ด</button>
+        </div>
+
+        <div id="hud-3" class="player-hud bottom-12 left-4 md:bottom-16 md:left-8 hidden glass-panel rounded-2xl p-4 border-emerald-500/70">
+            <div class="flex items-center gap-4 border-b border-slate-700 pb-3 mb-3">
+                <div class="w-12 h-12 rounded-full bg-gradient-to-br from-emerald-500 to-emerald-800 border-2 border-white flex items-center justify-center font-black text-lg shadow-[0_0_20px_#059669]">P3</div>
+                <div class="flex-1 min-w-0">
+                    <div class="font-black text-white text-fluid-base truncate tracking-wide">ผู้เล่นที่ 3</div>
+                    <div class="text-fluid-sm text-slate-400 font-medium" id="laps-3">รอบบัญชี: 0/3</div>
+                </div>
+            </div>
+            <div class="bg-slate-950/80 p-3 rounded-xl mb-3 text-center border border-slate-800 shadow-inner">
+                <div class="text-xs md:text-sm text-slate-400 mb-1 font-semibold tracking-widest">จำนวนเงินสุทธิ</div>
+                <div class="font-mono font-black text-emerald-400 text-fluid-lg tracking-wider drop-shadow-md" id="cash-3">฿0</div>
+            </div>
+            <button onclick="UIEngine.openInventory(3)" class="w-full bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 rounded-xl text-xs md:text-sm py-3 text-slate-200 font-bold border border-slate-600 shadow-lg transition-all active:scale-95">ตรวจสอบคลังการ์ด</button>
+        </div>
+
+        <div id="hud-4" class="player-hud bottom-12 right-4 md:bottom-16 md:right-8 hidden glass-panel rounded-2xl p-4 border-amber-500/70">
+            <div class="flex items-center gap-4 border-b border-slate-700 pb-3 mb-3 flex-row-reverse text-right">
+                <div class="w-12 h-12 rounded-full bg-gradient-to-br from-amber-500 to-amber-800 border-2 border-white flex items-center justify-center font-black text-lg shadow-[0_0_20px_#d97706]">P4</div>
+                <div class="flex-1 min-w-0">
+                    <div class="font-black text-white text-fluid-base truncate tracking-wide">ผู้เล่นที่ 4</div>
+                    <div class="text-fluid-sm text-slate-400 font-medium" id="laps-4">รอบบัญชี: 0/3</div>
+                </div>
+            </div>
+            <div class="bg-slate-950/80 p-3 rounded-xl mb-3 text-center border border-slate-800 shadow-inner">
+                <div class="text-xs md:text-sm text-slate-400 mb-1 font-semibold tracking-widest">จำนวนเงินสุทธิ</div>
+                <div class="font-mono font-black text-emerald-400 text-fluid-lg tracking-wider drop-shadow-md" id="cash-4">฿0</div>
+            </div>
+            <button onclick="UIEngine.openInventory(4)" class="w-full bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-700 hover:to-slate-800 rounded-xl text-xs md:text-sm py-3 text-slate-200 font-bold border border-slate-600 shadow-lg transition-all active:scale-95">ตรวจสอบคลังการ์ด</button>
+        </div>
+
+        <div class="absolute inset-0 flex items-center justify-center pointer-events-none overflow-hidden z-20 pb-8">
+            <div id="board-wrapper" class="relative w-[92vmin] max-w-[800px] aspect-square glass-panel rounded-xl pointer-events-auto border-4 border-slate-600/50 shadow-[0_0_80px_rgba(0,0,0,0.8)]">
+                <div id="grid-matrix" class="absolute inset-0 w-full h-full z-10"></div>
+                
+                <div class="absolute z-20 flex flex-col items-center justify-center w-[74%] h-[74%] top-[13%] left-[13%] bg-[#020617]/90 rounded-xl border-4 border-slate-800/80 backdrop-blur-xl shadow-[inset_0_0_100px_rgba(0,0,0,1)] overflow-hidden">
+                    <h2 class="text-fluid-xl font-black text-slate-700/80 tracking-widest mb-8 select-none pointer-events-none drop-shadow-xl absolute top-10">TAXOPIA</h2>
+                    
+                    <div id="canvas-container" class="dice-container w-full h-full"></div>
+
+                    <div id="dice-result-overlay" class="absolute inset-0 flex items-center justify-center pointer-events-none z-[300] opacity-0 transform scale-50 transition-all duration-700 cubic-bezier(0.175,0.885,0.32,1.275)">
+                        <div id="dice-result-number" class="text-[12rem] font-black text-glow-gold drop-shadow-[0_0_80px_rgba(245,158,11,1)]"></div>
+                    </div>
+                    
+                    <button id="roll-btn" onclick="GameCore.executeTurn()" class="absolute bottom-12 z-[150] px-14 py-5 rounded-full bg-gradient-to-b from-amber-400 to-amber-600 text-black font-black text-2xl tracking-widest hover:scale-110 active:scale-95 transition-transform shadow-[0_0_40px_rgba(245,158,11,0.7)] border-[3px] border-white/80 glow-button">
+                        ทอยลูกเต๋า
+                    </button>
+                </div>
+
+                <div id="pawn-container" class="absolute inset-0 pointer-events-none z-[50]"></div>
+            </div>
+        </div>
+
+        <div class="ticker-wrap">
+            <div class="ticker-move" id="news-ticker-text">
+                ยินดีต้อนรับสู่ TAXOPIA เกมจำลองการเรียนรู้ภาษีเงินได้บุคคลธรรมดา... กำลังประมวลผลสถานะของผู้เล่นแต่ละคน... ระบบพร้อมทำงานสมบูรณ์แบบร้อยเปอร์เซ็นต์...
+            </div>
+        </div>
+
+        <button onclick="AdminModule.toggle()" class="absolute top-6 left-1/2 transform -translate-x-1/2 z-[250] bg-slate-900 border-2 border-slate-600 rounded-full px-6 py-2 text-sm font-bold text-slate-400 hover:text-white hover:border-amber-500 transition-colors flex items-center gap-3 shadow-[0_0_20px_rgba(0,0,0,0.8)]">
+            <span class="text-amber-500">[+]</span> แผงควบคุมของณนน
+        </button>
+
+    </main>
+
+    <div id="card-modal-overlay" class="absolute inset-0 z-[400] hidden bg-black/95 backdrop-blur-2xl flex flex-col items-center justify-center p-6 opacity-0 transition-opacity duration-500 pointer-events-auto">
+        <div class="text-center mb-8 z-10">
+            <h3 id="card-modal-header" class="text-4xl md:text-6xl font-black text-white tracking-widest drop-shadow-[0_0_25px_currentColor]">ค้นพบการ์ดใหม่</h3>
+            <p id="card-modal-sub" class="text-xl md:text-2xl text-slate-300 mt-4 font-light">กรุณาตรวจสอบรายละเอียดความสามารถของการ์ดใบนี้</p>
+        </div>
+
+        <div id="card-3d-wrapper" class="card-3d-container">
+            <div class="card-3d-inner" id="card-inner-flip">
+                <div class="card-face card-front">
+                    <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-30"></div>
+                    <div class="w-32 h-32 rounded-full bg-slate-900 border-4 border-slate-700 flex items-center justify-center text-6xl font-black text-slate-500 mb-6 shadow-inner">?</div>
+                    <h4 class="text-2xl font-black text-slate-400 tracking-widest">กำลังดึงข้อมูลระบบ</h4>
+                </div>
+                
+                <div class="card-face card-back" id="card-back-face">
+                    <div class="card-glare"></div>
+                    <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-15"></div>
+                    
+                    <div class="flex-1 flex flex-col items-center justify-center p-6 w-full text-center relative z-10">
+                        <div id="card-icon-display" class="w-20 h-20 rounded-full border-[4px] shadow-[0_0_40px_currentColor] mb-4 flex items-center justify-center text-4xl font-black bg-slate-950/80">!</div>
+                        <h4 id="card-title-display" class="text-3xl font-black mb-4 tracking-wide text-white drop-shadow-lg">ชื่อการ์ด</h4>
+                        <p id="card-desc-display" class="text-base text-slate-300 mb-6 font-medium leading-relaxed">รายละเอียดความสามารถของการ์ด</p>
+                        
+                        <div id="card-financials" class="w-full bg-black/80 rounded-2xl p-4 font-mono text-base border border-slate-700 backdrop-blur-md shadow-inner mt-auto"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex gap-6 z-10 mt-6" id="card-action-container">
+            <button id="card-btn-accept" class="px-12 py-5 rounded-full font-black text-2xl text-white tracking-widest transition-all hover:scale-105 active:scale-95 shadow-[0_0_30px_rgba(255,255,255,0.15)] bg-slate-800 border-[3px] border-slate-600 hover:bg-slate-700 glow-button">ยืนยันการรับทราบ</button>
+            <button id="card-btn-use" class="hidden px-12 py-5 rounded-full font-black text-2xl text-white tracking-widest transition-all hover:scale-105 active:scale-95 shadow-[0_0_30px_rgba(16,185,129,0.6)] bg-gradient-to-r from-emerald-600 to-emerald-800 border-[3px] border-emerald-400 glow-button">ใช้งานการ์ดทันที</button>
+        </div>
+    </div>
+
+    <div id="event-modal-overlay" class="absolute inset-0 z-[400] hidden bg-black/80 backdrop-blur-xl flex items-center justify-center p-6 opacity-0 transition-opacity duration-500 pointer-events-auto">
+        <div class="event-modal-box w-full max-w-2xl rounded-[2rem] p-10 flex flex-col items-center text-center relative overflow-hidden">
+            <div id="event-modal-glow" class="absolute inset-0 opacity-20 pointer-events-none" style="background: radial-gradient(circle at 50% -20%, currentColor 0%, transparent 70%);"></div>
+            
+            <div id="event-icon-display" class="w-28 h-28 rounded-3xl rotate-45 border-4 shadow-[0_0_50px_currentColor] mb-10 flex items-center justify-center bg-slate-950 relative z-10">
+                <span class="text-6xl font-black -rotate-45 block" id="event-icon-char">!</span>
+            </div>
+            
+            <h3 id="event-modal-header" class="text-2xl font-bold tracking-widest mb-2 z-10 uppercase">หมวดหมู่เหตุการณ์</h3>
+            <h4 id="event-title-display" class="text-4xl md:text-5xl font-black mb-6 tracking-wide text-white drop-shadow-xl z-10">หัวข้อเหตุการณ์</h4>
+            <p id="event-desc-display" class="text-lg md:text-xl text-slate-300 mb-10 font-light leading-relaxed z-10">รายละเอียดเหตุการณ์เชิงลึก</p>
+            
+            <div id="event-financials" class="w-full bg-slate-900/90 rounded-2xl p-6 font-mono text-lg border border-slate-700 shadow-inner z-10 mb-10"></div>
+            
+            <button id="event-btn-accept" class="w-full py-5 rounded-full font-black text-2xl text-white tracking-widest transition-all hover:scale-105 active:scale-95 shadow-2xl z-10 glow-button">รับทราบสถานการณ์</button>
+        </div>
+    </div>
+
+    <div id="inventory-screen" class="absolute inset-0 z-[450] hidden bg-slate-950/98 backdrop-blur-3xl flex flex-col p-8 opacity-0 transition-opacity duration-500">
+        <div class="flex flex-col md:flex-row justify-between items-center mb-10 border-b-2 border-slate-800 pb-8 mt-12 md:mt-0 gap-6">
+            <div>
+                <h2 class="text-4xl font-black text-white tracking-widest">คลังบรรจุการ์ดและทรัพย์สิน</h2>
+                <p class="text-amber-500 font-bold mt-3 text-xl tracking-wide" id="inv-owner">ข้อมูลของท่าน</p>
+            </div>
+            <button onclick="UIEngine.closeInventory()" class="bg-slate-900 hover:bg-slate-800 border-2 border-slate-700 text-white px-10 py-4 rounded-full font-bold shadow-2xl transition-all hover:border-amber-500 glow-button">ปิดหน้าต่างคลังข้อมูล</button>
+        </div>
+        
+        <div id="inventory-list" class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-8 pb-16 content-start pr-4"></div>
+    </div>
+
+    <div id="screen-summary" class="absolute inset-0 z-[500] hidden bg-[#020617] overflow-y-auto transition-opacity duration-1000">
+        <div class="min-h-screen p-6 md:p-16 flex flex-col items-center relative">
+            <div class="absolute inset-0 bg-cyber-grid opacity-10 pointer-events-none"></div>
+            
+            <div class="text-center mb-16 pt-16 border-b border-slate-800 pb-10 w-full max-w-6xl relative z-10">
+                <h1 class="text-6xl md:text-7xl font-black text-glow-gold mb-6 tracking-tight">สรุปผลของเกม</h1>
+                <p class="text-slate-400 text-2xl tracking-widest">กระบวนการประเมินผลการชำระภาษีเงินได้บุคคลธรรมดา</p>
+            </div>
+            
+            <div id="summary-content" class="w-full max-w-7xl space-y-12 mb-16 relative z-10"></div>
+
+            <button onclick="location.href='index.html'" class="px-14 py-6 bg-gradient-to-r from-slate-800 to-slate-900 text-white font-black text-2xl rounded-full border-2 border-slate-600 hover:border-amber-500 transition-all shadow-[0_0_50px_rgba(0,0,0,0.8)] relative z-10 glow-button">ย้อนกลับสู่หน้าแรกเริ่ม</button>
+        </div>
+    </div>
+
+    <div id="admin-panel" class="absolute top-20 left-1/2 transform -translate-x-1/2 z-[1000] w-[95%] max-w-xl bg-slate-900/98 backdrop-blur-2xl border-[3px] border-amber-500/80 rounded-3xl p-8 shadow-[0_30px_80px_rgba(0,0,0,1)] hidden flex-col">
+        <div class="flex justify-between items-center mb-8 border-b-2 border-slate-700 pb-4">
+            <h3 class="text-amber-500 font-black text-2xl tracking-widest">ศูนย์บัญชาการสูงสุด</h3>
+            <button onclick="AdminModule.toggle()" class="text-slate-400 hover:text-white font-black text-2xl transition-colors">X</button>
+        </div>
+        <div class="space-y-6 text-base font-medium">
+            <div>
+                <label class="block text-slate-300 mb-3 tracking-wide">เลือกผู้เล่นเป้าหมายที่ต้องการควบคุม</label>
+                <select id="adm-player" class="w-full bg-slate-950 border-2 border-slate-700 rounded-xl p-4 text-white outline-none focus:border-amber-500 transition-colors font-bold"></select>
+            </div>
+            <div>
+                <label class="block text-slate-300 mb-3 tracking-wide">ปรับปรุงสภาพคล่องทางการเงิน (บาท)</label>
+                <div class="flex shadow-inner"><input type="number" id="adm-cash" class="w-full bg-slate-950 border-2 border-slate-700 rounded-l-xl p-4 text-white outline-none focus:border-amber-500 transition-colors font-mono font-bold"><button onclick="AdminModule.setCash()" class="bg-gradient-to-b from-amber-500 to-amber-700 px-8 rounded-r-xl text-black font-black hover:brightness-110 transition-all">บังคับใช้</button></div>
+            </div>
+            <div>
+                <label class="block text-slate-300 mb-3 tracking-wide">เคลื่อนย้ายพิกัดตำแหน่ง (0-39)</label>
+                <div class="flex shadow-inner"><input type="number" id="adm-pos" min="0" max="39" class="w-full bg-slate-950 border-2 border-slate-700 rounded-l-xl p-4 text-white outline-none focus:border-amber-500 transition-colors font-mono font-bold"><button onclick="AdminModule.setPos()" class="bg-gradient-to-b from-amber-500 to-amber-700 px-8 rounded-r-xl text-black font-black hover:brightness-110 transition-all">วาร์ป</button></div>
+            </div>
+            <div>
+                <label class="block text-slate-300 mb-3 tracking-wide">ล็อกผลการประมวลผลลูกเต๋า (2-12)</label>
+                <div class="flex shadow-inner"><input type="number" id="adm-dice" min="2" max="12" class="w-full bg-slate-950 border-2 border-slate-700 rounded-l-xl p-4 text-white outline-none focus:border-amber-500 transition-colors font-mono font-bold"><button onclick="AdminModule.setDice()" class="bg-gradient-to-b from-amber-500 to-amber-700 px-8 rounded-r-xl text-black font-black hover:brightness-110 transition-all">ล็อกผล</button></div>
+            </div>
+            <button onclick="GameCore.endGame()" class="w-full mt-6 bg-gradient-to-b from-red-600 to-red-800 hover:brightness-110 text-white font-black py-5 rounded-xl transition-all shadow-2xl border-2 border-red-500 tracking-widest text-lg">สั่งจบเกมทันที</button>
+        </div>
+    </div>
+
+    <script>
+        const DBConfig = {
+            TOTAL_TILES: 40, LAPS_TO_WIN: 3, BASE_SALARY: 336000, MONTHLY_SALARY: 27000,
+            BASIC_EXP_DEDUCT: 100000, PERSONAL_DEDUCT: 60000, SOCIAL_SEC: 9000
+        };
+
+        const CardData = {
+            Family: { color: '#3b82f6', items: [
+                { id: 'f1', title: 'การ์ดจดทะเบียนสมรส', cost: 1000, deduct: 60000, typeTag: 'ครอบครัว', desc: 'จ่ายค่าธรรมเนียมเพียงเล็กน้อยเพื่อเปลี่ยนสถานะเป็นคนมีคู่ สิทธิพิเศษนี้ช่วยหักลดหย่อนภาษีได้อย่างมหาศาล' },
+                { id: 'f2', title: 'การ์ดมีบุตร', cost: 20000, deduct: 30000, typeTag: 'ครอบครัว', desc: 'สถานะคุณพ่อคุณแม่ป้ายแดง จ่ายค่าใช้จ่ายในการเลี้ยงดูเพื่อนำไปแลกรับสิทธิลดหย่อนภาษีตามที่กฎหมายกำหนดไว้' },
+                { id: 'f3', title: 'การ์ดอุปการะคนพิการ', cost: 5000, deduct: 60000, typeTag: 'ครอบครัว', desc: 'ให้การสนับสนุนทางการเงินแก่ผู้ทุพพลภาพ การอุทิศตนนี้จะได้รับการตอบแทนเป็นสิทธิลดหย่อนภาษีในระดับที่สูงมาก' },
+                { id: 'f4', title: 'การ์ดดูแลบุพการี', cost: 5000, deduct: 30000, typeTag: 'ครอบครัว', desc: 'แสดงความกตัญญูด้วยการเลี้ยงดูพ่อแม่ การทำความดีนี้รัฐบาลยินดีมอบสิทธิลดหย่อนภาษีให้เป็นการตอบแทนอย่างสมเกียรติ' }
+            ]},
+            Insurance: { color: '#ec4899', items: [
+                { id: 'i1', title: 'การ์ดประกันสุขภาพตนเอง', cost: 3000, deduct: 3000, shield: 'self', stack: false, typeTag: 'เกราะกันภัย', desc: 'ซื้อหลักประกันความเสี่ยงให้ตัวเอง ลดหย่อนภาษีได้ทันทีและยังทำงานเป็นเกราะป้องกันเงินหล่นหายเมื่อป่วยฉุกเฉินอีกด้วย' },
+                { id: 'i2', title: 'การ์ดประกันสุขภาพแม่', cost: 3500, deduct: 3500, shield: 'mother', stack: false, typeTag: 'เกราะกันภัย', desc: 'ซื้อหลักประกันความเสี่ยงให้มารดา ลดหย่อนภาษีได้ทันทีและทำหน้าที่เป็นเกราะกั้นภาระทางการเงินเมื่อแม่ล้มป่วย' },
+                { id: 'i3', title: 'การ์ดประกันสะสมทรัพย์', cost: 20000, deduct: 20000, shield: 'none', stack: true, typeTag: 'ประกันทรัพย์', desc: 'เน้นการออมเงินเพื่อแลกกับสิทธิลดหย่อนภาษีล้วนๆ โดยไม่มีเกราะป้องกันภัยใดๆ ข้อดีคือสามารถซื้อสะสมซ้ำได้หลายใบเพื่อเพิ่มยอด' }
+            ]},
+            Fund: { color: '#10b981', items: [
+                { id: 'u1', title: 'การ์ดกองทุนสำรอง PVD', cost: 5000, deduct: 5000, bonus: 2000, max: 3, typeTag: 'กองทุน', desc: 'สวัสดิการชั้นเลิศจากองค์กร จ่ายเงินสมทบทุนแล้วบริษัทจะช่วยแถมเงินเพิ่มให้อีกฟรีๆ แถมยังนำยอดไปลดหย่อนภาษีได้ด้วย' },
+                { id: 'u2', title: 'การ์ดกองทุน SSF', cost: 5000, deduct: 5000, max: 3, typeTag: 'กองทุน', desc: 'การออมเงินเพื่ออนาคตระยะยาว สามารถนำเงินลงทุนมาลดหย่อนภาษีได้เต็มเม็ดเต็มหน่วย ท่านสามารถครอบครองเพื่อสะสมพลังลดหย่อนได้สูงสุดสามใบ' },
+                { id: 'u3', title: 'การ์ดกองทุน Thai ESG', cost: 3000, deduct: 3000, max: 3, typeTag: 'กองทุน', desc: 'ลงทุนในกิจการที่รักษาสิ่งแวดล้อมและความยั่งยืน รับสิทธิลดหย่อนภาษีพิเศษจากรัฐบาล ท่านสามารถครอบครองสะสมได้สูงสุดสามใบ' },
+                { id: 'u4', title: 'การ์ดกองทุน RMF', cost: 5000, deduct: 5000, max: 3, typeTag: 'กองทุน', desc: 'วางแผนการเงินเพื่อเก็บไว้ใช้ในวัยเกษียณอย่างสุขสบาย รับสิทธิลดหย่อนภาษีแบบเต็มพิกัด ท่านสามารถครอบครองสะสมได้สูงสุดสามใบเช่นกัน' }
+            ]},
+            Donation: { color: '#fb7185', items: [
+                { id: 'd1', title: 'การ์ดบริจาคโรงพยาบาล', cost: 5000, deduct: 10000, typeTag: 'อุทิศตน', desc: 'สมทบทุนเพื่อสนับสนุนระบบสาธารณสุขของรัฐ รับรางวัลแห่งความดีเป็นสิทธิลดหย่อนภาษีถึงสองเท่าของจำนวนเงินที่บริจาคไป' },
+                { id: 'd2', title: 'การ์ดบริจาคสถานศึกษา', cost: 3000, deduct: 6000, typeTag: 'อุทิศตน', desc: 'มอบทุนทรัพย์เพื่อยกระดับระบบการศึกษาชาติ รับรางวัลแห่งการให้เป็นสิทธิลดหย่อนภาษีถึงสองเท่าของจำนวนเงินบริจาคเช่นกัน' },
+                { id: 'd3', title: 'การ์ดบริจาคมูลนิธิกุศล', cost: 2000, deduct: 2000, typeTag: 'อุทิศตน', desc: 'ช่วยเหลือสังคมและเพื่อนมนุษย์ผู้ตกทุกข์ได้ยาก ได้รับสิทธิหักลดหย่อนภาษีในสัดส่วนเท่ากับจำนวนเงินที่ท่านได้อุทิศไปแบบพอดี' }
+            ]},
+            Income: { color: '#eab308', events: [
+                { title: 'รายได้เสริมอิสระ', val: 10000, desc: 'ได้รับค่าตอบแทนจากงานอิสระ ซึ่งต้องนำไปรวมเป็นฐานรายได้พึงประเมินรวมเพื่อคำนวณภาษี' }
+            ]},
+            HR: { color: '#f97316', events: [
+                { title: 'โบนัสกลางปี', val: 10000, desc: 'ผลประกอบการดีเยี่ยม ได้รับโบนัสพิเศษเพิ่ม', isIncome: true },
+                { title: 'ค่าล่วงเวลา OT', val: 3000, desc: 'ปฏิบัติงานล่วงเวลา ได้รับค่าตอบแทนเพิ่มเติม', isIncome: true },
+                { title: 'เบี้ยขยัน', val: 2000, desc: 'ปฏิบัติหน้าที่สมบูรณ์แบบ ได้รับรางวัลเบี้ยขยัน', isIncome: true },
+                { title: 'เงินสนับสนุน WFH', val: 1000, desc: 'รับเงินสนับสนุนการทำงานจากบ้าน ซึ่งได้รับการยกเว้นการประเมินภาษี', isIncome: false },
+                { title: 'หักเงินมาสาย', val: -500, desc: 'ละเมิดกฎระเบียบเวลาปฏิบัติงาน ถูกหักเงินตามระเบียบ', isIncome: false },
+                { title: 'ค่าปรับอุปกรณ์เสียหาย', val: -1500, desc: 'ทำทรัพย์สินชำรุด ต้องชดใช้ค่าเสียหายให้แก่องค์กร', isIncome: false },
+                { title: 'ร่วมทำบุญซองผ้าป่า', val: -500, desc: 'ฝ่ายบุคคลจัดกิจกรรมทำบุญ ร่วมสมทบทุน', isIncome: false },
+                { title: 'ส่งตัวไปสัมมนา', val: 0, desc: 'ถูกส่งตัวไปพัฒนาศักยภาพ ต้องระงับการทำธุรกรรม 1 รอบ', skip: true, isIncome: false },
+                { title: 'โยกย้ายแผนกฉุกเฉิน', val: 0, desc: 'ถูกคำสั่งปรับโครงสร้าง บังคับถอยหลัง 3 ช่องตำแหน่ง', move: -3, isIncome: false }
+            ]},
+            Destiny: { color: '#a855f7', events: [
+                { title: 'ถูกลอตเตอรี่', val: 2000, desc: 'ถูกรางวัลสลากกินแบ่งรัฐบาล ซึ่งได้รับการยกเว้นภาษีตามกฎหมาย', isIncome: false },
+                { title: 'เงินขวัญถุงจากครอบครัว', val: 3000, desc: 'ได้รับความช่วยเหลือทางการเงิน ได้รับการยกเว้นภาษี', isIncome: false },
+                { title: 'เครดิตเงินคืน', val: 1000, desc: 'ได้รับผลประโยชน์จากบัตรเครดิต ได้รับการยกเว้นภาษี', isIncome: false },
+                { title: 'ซ่อมโทรศัพท์มือถือ', val: -3000, desc: 'อุปกรณ์สื่อสารขัดข้อง ต้องชำระค่าซ่อมแซมเร่งด่วน', isIncome: false },
+                { title: 'ใส่ซองงานแต่งงาน', val: -2000, desc: 'เข้าร่วมงานมงคลสมรส ต้องจัดเตรียมเงินใส่ซอง', isIncome: false },
+                { title: 'ค่ารักษาสัตว์เลี้ยง', val: -1500, desc: 'สัตว์เลี้ยงมีปัญหาสุขภาพ ต้องชำระค่ารักษาพยาบาล', isIncome: false },
+                { title: 'ทำบุญสะเดาะเคราะห์', val: -1000, desc: 'พบอุปสรรค ต้องสมทบทุนทำบุญเสริมดวงชะตา', isIncome: false },
+                { title: 'ค่าปรับจราจร', val: -500, desc: 'ละเมิดกฎจราจร ต้องชำระค่าปรับตามกระบวนการยุติธรรม', isIncome: false },
+                { title: 'ลืมต่อทะเบียนรถยนต์', val: 0, desc: 'เอกสารหมดอายุ บังคับถอยหลัง 2 ช่องตำแหน่งเพื่อดำเนินการ', move: -2, isIncome: false }
+            ]}
+        };
+
+        const BoardMap = [
+            { id: 0, label: "จุดเริ่มต้น", type: "system" },
+            { id: 1, label: "ดูแลพ่อแม่", type: "family", ref: "f4" },
+            { id: 2, label: "ฝ่ายบุคคล", type: "hr" },
+            { id: 3, label: "จดทะเบียนสมรส", type: "family", ref: "f1" },
+            { id: 4, label: "ผ่อนรถยนต์", type: "expense", val: 4500 },
+            { id: 5, label: "ประกันสุขภาพ", type: "insurance", ref: "i1" },
+            { id: 6, label: "โชคชะตา", type: "event" },
+            { id: 7, label: "ประกันสะสมทรัพย์", type: "insurance", ref: "i3" },
+            { id: 8, label: "ช้อปปิ้ง", type: "expense", val: 500 },
+            { id: 9, label: "สุขภาพคุณแม่", type: "insurance", ref: "i2" },
+            { id: 10, label: "วันเงินเดือนออก", type: "payday" },
+            { id: 11, label: "อุบัติเหตุฉุกเฉิน", type: "hazard", target: "self", val: 5000 },
+            { id: 12, label: "ซ่อมแซมบ้าน", type: "expense", val: 3000 },
+            { id: 13, label: "กองทุน PVD", type: "fund", ref: "u1" },
+            { id: 14, label: "ฝ่ายบุคคล", type: "hr" },
+            { id: 15, label: "ดอกเบี้ยบ้าน", type: "expense", val: 10000 },
+            { id: 16, label: "โชคชะตา", type: "event" },
+            { id: 17, label: "เอกสารสูญหาย", type: "action_skip" },
+            { id: 18, label: "ซองงานอุปสมบท", type: "expense", val: 1000 },
+            { id: 19, label: "บริจาควัด", type: "donation", ref: "d3" },
+            { id: 20, label: "วันเงินเดือนออก", type: "payday" },
+            { id: 21, label: "กองทุน SSF", type: "fund", ref: "u2" },
+            { id: 22, label: "ฝ่ายบุคคล", type: "hr" },
+            { id: 23, label: "กองทุน Thai ESG", type: "fund", ref: "u3" },
+            { id: 24, label: "แม่อุบัติเหตุ", type: "hazard", target: "mother", val: 6000 },
+            { id: 25, label: "กองทุน RMF", type: "fund", ref: "u4" },
+            { id: 26, label: "โชคชะตา", type: "event" },
+            { id: 27, label: "สิทธิมีบุตร", type: "family", ref: "f2" },
+            { id: 28, label: "ซื้อสลากกินแบ่ง", type: "expense", val: 500 },
+            { id: 29, label: "เจ้านายเรียกตัว", type: "action_move", move: -3 },
+            { id: 30, label: "วันเงินเดือนออก", type: "payday" },
+            { id: 31, label: "ฟิตเนส", type: "expense", val: 500 },
+            { id: 32, label: "อุปการะคนพิการ", type: "family", ref: "f3" },
+            { id: 33, label: "ฝ่ายบุคคล", type: "hr" },
+            { id: 34, label: "ของขวัญปีใหม่", type: "expense", val: 1000 },
+            { id: 35, label: "โชคชะตา", type: "event" },
+            { id: 36, label: "งานฟรีแลนซ์", type: "income_fixed", val: 10000 },
+            { id: 37, label: "บริจาครพ.รัฐ", type: "donation", ref: "d1" },
+            { id: 38, label: "ค่าเน็ตโทรศัพท์", type: "expense", val: 4000 },
+            { id: 39, label: "โดนสกัดดาวรุ่ง", type: "action_move", move: -4 }
+        ];
+
+        class Player {
+            constructor(id) {
+                this.id = id;
+                this.colors = { 1: '#3b82f6', 2: '#f43f5e', 3: '#10b981', 4: '#f59e0b' };
+                this.color = this.colors[id];
+                this.pos = 0;
+                this.cash = 27000;
+                this.extraIncome = 0;
+                this.laps = 0;
+                this.skip = false;
+                this.inventory = [];
+                this.funds = {};
+            }
+            getDeductions() { return this.inventory.reduce((sum, item) => sum + (item.deduct || 0), 0); }
+            hasShield(target) { return this.inventory.find(i => i.shield === target); }
+            useShield(cardId) { }
+        }
+
+        const State = {
+            players: [],
+            activeIdx: 0,
+            isLocked: false,
+            ended: false,
+            forcedDice: null,
+            getCur() { return this.players[this.activeIdx]; }
+        };
+
+        const DiceSystem = {
+            container: null,
+            active: false,
+            init() {
+                this.container = document.getElementById('canvas-container');
+                this.container.innerHTML = '';
+                
+                for(let i=0; i<2; i++) {
+                    const cube = document.createElement('div');
+                    cube.className = 'dice-3d';
+                    cube.id = `dice-core-${i+1}`;
+                    
+                    for(let f=1; f<=6; f++) {
+                        const face = document.createElement('div');
+                        face.className = `dice-face face-${f}`;
+                        
+                        let dotsHTML = '';
+                        const pos = {
+                            1: ['center'],
+                            2: ['top-4 left-4', 'bottom-4 right-4'],
+                            3: ['top-4 left-4', 'center', 'bottom-4 right-4'],
+                            4: ['top-4 left-4', 'top-4 right-4', 'bottom-4 left-4', 'bottom-4 right-4'],
+                            5: ['top-4 left-4', 'top-4 right-4', 'center', 'bottom-4 left-4', 'bottom-4 right-4'],
+                            6: ['top-4 left-4', 'top-4 right-4', 'top-1/2 -translate-y-1/2 left-4', 'top-1/2 -translate-y-1/2 right-4', 'bottom-4 left-4', 'bottom-4 right-4']
+                        };
+                        
+                        pos[f].forEach(p => {
+                            let addClass = p === 'center' ? 'top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2' : p;
+                            dotsHTML += `<div class="dice-dot ${addClass}"></div>`;
+                        });
+                        
+                        face.innerHTML = dotsHTML;
+                        cube.appendChild(face);
+                    }
+                    this.container.appendChild(cube);
+                }
+            },
+            async roll(val1, val2) {
+                if(this.active) return;
+                this.active = true;
+                
+                const d1 = document.getElementById('dice-core-1');
+                const d2 = document.getElementById('dice-core-2');
+                
+                const baseSpinX = 1440;
+                const baseSpinY = 1440;
+                
+                const getTargetRotation = (val) => {
+                    switch(val) {
+                        case 1: return {x: 0, y: 0};
+                        case 2: return {x: 0, y: -90};
+                        case 3: return {x: -90, y: 0};
+                        case 4: return {x: 90, y: 0};
+                        case 5: return {x: 0, y: 90};
+                        case 6: return {x: 0, y: 180};
+                        default: return {x: 0, y: 0};
+                    }
+                };
+
+                const rot1 = getTargetRotation(val1);
+                const rot2 = getTargetRotation(val2);
+                
+                d1.style.transform = `rotateX(${baseSpinX + rot1.x}deg) rotateY(${baseSpinY + rot1.y}deg)`;
+                d2.style.transform = `rotateX(${baseSpinX + rot2.x}deg) rotateY(${baseSpinY + rot2.y}deg)`;
+
+                await new Promise(r => setTimeout(r, 2000));
+                
+                d1.style.transition = 'none';
+                d2.style.transition = 'none';
+                d1.style.transform = `rotateX(${rot1.x}deg) rotateY(${rot1.y}deg)`;
+                d2.style.transform = `rotateX(${rot2.x}deg) rotateY(${rot2.y}deg)`;
+                
+                void d1.offsetWidth;
+                d1.style.transition = 'transform 2s cubic-bezier(0.1, 0.9, 0.2, 1)';
+                d2.style.transition = 'transform 2s cubic-bezier(0.1, 0.9, 0.2, 1)';
+                
+                const totalVal = val1 + val2;
+                const resultOverlay = document.getElementById('dice-result-overlay');
+                const resultNum = document.getElementById('dice-result-number');
+                
+                resultNum.textContent = totalVal;
+                resultOverlay.classList.remove('opacity-0', 'scale-50');
+                resultOverlay.classList.add('opacity-100', 'scale-100');
+                
+                await new Promise(r => setTimeout(r, 1500));
+                
+                resultOverlay.classList.remove('opacity-100', 'scale-100');
+                resultOverlay.classList.add('opacity-0', 'scale-50');
+
+                this.active = false;
+            }
+        };
+
+        const UIEngine = {
+            logNews(text) {
+                const ticker = document.getElementById('news-ticker-text');
+                ticker.textContent = `ข่าวสารศูนย์บัญชาการล่าสุด: ${text} | ` + ticker.textContent.substring(0, 150) + "...";
+            },
+            buildBoard() {
+                const con = document.getElementById('grid-matrix');
+                con.innerHTML = '';
+                BoardMap.forEach((tile, i) => {
+                    const el = document.createElement('div');
+                    let cl = `board-tile tile-${tile.type}`;
+                    if([0,10,20,30].includes(i)) cl += ' board-corner';
+                    el.className = cl;
+                    
+                    let col, row;
+                    if (i < 10) { row = 10; col = 10 - i; }
+                    else if (i < 20) { col = 0; row = 10 - (i - 10); }
+                    else if (i < 30) { row = 0; col = i - 20; }
+                    else { col = 10; row = i - 30; }
+
+                    el.style.width = '9.09%'; el.style.height = '9.09%';
+                    el.style.left = `${col * 9.09}%`; el.style.top = `${row * 9.09}%`;
+
+                    el.innerHTML = `
+                        <div class="text-fluid-xs font-bold leading-tight drop-shadow-md text-slate-100 z-10 relative">${tile.label}</div>
+                        ${tile.val ? `<div class="text-[0.4rem] md:text-xs font-mono font-black text-red-400 mt-1 bg-red-950/60 px-2 rounded z-10 relative shadow-inner border border-red-500/30">-฿${tile.val/1000}k</div>` : ''}
+                    `;
+                    con.appendChild(el);
+                });
+            },
+            drawPawns() {
+                const con = document.getElementById('pawn-container');
+                con.innerHTML = '';
+                State.players.forEach(p => {
+                    const el = document.createElement('div');
+                    el.className = 'absolute rounded-full border-[3px] md:border-[4px] border-white flex items-center justify-center font-black text-white z-50 transition-all duration-700 cubic-bezier(0.34, 1.56, 0.64, 1) shadow-[0_0_20px_rgba(255,255,255,1)] text-[10px] md:text-base';
+                    el.style.width = 'clamp(25px, 4vmin, 35px)';
+                    el.style.height = el.style.width;
+                    el.style.background = `radial-gradient(circle at 30% 30%, ${p.color}, #000000)`;
+                    el.textContent = p.id;
+
+                    let col, row;
+                    if (p.pos < 10) { row = 10; col = 10 - p.pos; }
+                    else if (p.pos < 20) { col = 0; row = 10 - (p.pos - 10); }
+                    else if (p.pos < 30) { row = 0; col = p.pos - 20; }
+                    else { col = 10; row = p.pos - 30; }
+
+                    el.style.left = `calc(${col * 9.09}% + 4.54% - clamp(12.5px, 2vmin, 17.5px))`;
+                    el.style.top = `calc(${row * 9.09}% + 4.54% - clamp(12.5px, 2vmin, 17.5px))`;
+
+                    let stack = State.players.filter(x => x.pos === p.pos).indexOf(p);
+                    if(stack > 0) el.style.transform = `translate(${stack*6}px, ${-stack*6}px)`;
+
+                    con.appendChild(el);
+                });
+            },
+            updateHUD() {
+                State.players.forEach(p => {
+                    document.getElementById(`cash-${p.id}`).textContent = `฿${p.cash.toLocaleString()}`;
+                    document.getElementById(`laps-${p.id}`).textContent = `รอบบัญชี: ${p.laps}/${DBConfig.LAPS_TO_WIN}`;
+                    const hud = document.getElementById(`hud-${p.id}`);
+                    if(State.activeIdx === State.players.indexOf(p)) hud.classList.add('hud-active');
+                    else hud.classList.remove('hud-active');
+                });
+            },
+            async triggerCardModal(config) {
+                return new Promise(resolve => {
+                    const overlay = document.getElementById('card-modal-overlay');
+                    const wrapper = document.getElementById('card-3d-wrapper');
+                    const title = document.getElementById('card-title-display');
+                    const desc = document.getElementById('card-desc-display');
+                    const icon = document.getElementById('card-icon-display');
+                    const finEl = document.getElementById('card-financials');
+                    const btnAccept = document.getElementById('card-btn-accept');
+                    const btnUse = document.getElementById('card-btn-use');
+                    const header = document.getElementById('card-modal-header');
+                    
+                    header.textContent = config.headerTitle;
+                    header.style.color = config.colorHex;
+                    title.textContent = config.title;
+                    desc.textContent = config.desc;
+                    icon.textContent = config.icon;
+                    icon.style.color = config.colorHex;
+                    icon.style.borderColor = config.colorHex;
+                    
+                    wrapper.classList.remove('flipped');
+                    
+                    document.getElementById('card-back-face').style.borderColor = config.colorHex;
+                    document.getElementById('card-back-face').style.boxShadow = `0 30px 60px rgba(0,0,0,0.9), inset 0 0 40px ${config.colorHex}50`;
+
+                    finEl.innerHTML = '';
+                    if(config.financials && config.financials.length > 0) {
+                        config.financials.forEach(f => {
+                            finEl.innerHTML += `<div class="flex justify-between text-base md:text-lg mb-3 pb-2 border-b border-slate-700/60"><span class="text-slate-400">${f.label}</span><span style="color:${f.color}" class="font-black drop-shadow-md">฿${f.val.toLocaleString()}</span></div>`;
+                        });
+                    }
+
+                    btnAccept.style.display = 'block';
+                    btnAccept.textContent = config.btnText || "ยืนยันการรับทราบคำสั่ง";
+                    btnUse.style.display = 'none';
+
+                    overlay.classList.remove('hidden');
+                    setTimeout(() => overlay.classList.remove('opacity-0'), 50);
+                    setTimeout(() => wrapper.classList.add('flipped'), 800);
+
+                    const closeModal = () => {
+                        overlay.classList.add('opacity-0');
+                        setTimeout(() => { overlay.classList.add('hidden'); resolve(false); }, 500);
+                    };
+
+                    btnAccept.onclick = closeModal;
+                });
+            },
+            async triggerEventModal(config) {
+                return new Promise(resolve => {
+                    const overlay = document.getElementById('event-modal-overlay');
+                    const header = document.getElementById('event-modal-header');
+                    const title = document.getElementById('event-title-display');
+                    const desc = document.getElementById('event-desc-display');
+                    const iconChar = document.getElementById('event-icon-char');
+                    const iconDisplay = document.getElementById('event-icon-display');
+                    const finEl = document.getElementById('event-financials');
+                    const btnAccept = document.getElementById('event-btn-accept');
+                    const glow = document.getElementById('event-modal-glow');
+                    
+                    header.textContent = config.headerTitle;
+                    header.style.color = config.colorHex;
+                    title.textContent = config.title;
+                    desc.textContent = config.desc;
+                    iconChar.textContent = config.icon || "!";
+                    iconDisplay.style.color = config.colorHex;
+                    iconDisplay.style.borderColor = config.colorHex;
+                    glow.style.color = config.colorHex;
+                    
+                    finEl.innerHTML = '';
+                    if(config.financials && config.financials.length > 0) {
+                        finEl.style.display = 'block';
+                        config.financials.forEach(f => {
+                            finEl.innerHTML += `<div class="flex justify-between mb-3 pb-2 border-b border-slate-700/60"><span class="text-slate-400 font-bold">${f.label}</span><span style="color:${f.color}" class="font-black drop-shadow-md text-xl">฿${f.val.toLocaleString()}</span></div>`;
+                        });
+                    } else {
+                        finEl.style.display = 'none';
+                    }
+
+                    btnAccept.textContent = config.btnText || "รับทราบสถานการณ์";
+                    btnAccept.style.backgroundColor = config.colorHex;
+
+                    overlay.classList.remove('hidden');
+                    setTimeout(() => {
+                        overlay.classList.remove('opacity-0');
+                        overlay.classList.add('event-modal-active');
+                    }, 50);
+
+                    const closeModal = (result) => {
+                        overlay.classList.remove('event-modal-active');
+                        overlay.classList.add('opacity-0');
+                        setTimeout(() => { overlay.classList.add('hidden'); resolve(result); }, 600);
+                    };
+
+                    if(config.hasUseAction) {
+                        btnAccept.textContent = "สละสิทธิการคุ้มครอง";
+                        btnAccept.style.backgroundColor = "#ef4444";
+                        
+                        const useBtn = document.createElement('button');
+                        useBtn.className = "w-full py-5 rounded-full font-black text-2xl text-white tracking-widest transition-all hover:scale-105 active:scale-95 shadow-2xl z-10 glow-button mt-4 bg-emerald-600";
+                        useBtn.textContent = "ใช้สิทธิการคุ้มครองทันที";
+                        useBtn.onclick = () => { useBtn.remove(); closeModal(true); };
+                        btnAccept.parentNode.insertBefore(useBtn, btnAccept.nextSibling);
+                        
+                        btnAccept.onclick = () => { useBtn.remove(); closeModal(false); };
+                    } else {
+                        btnAccept.onclick = () => closeModal(false);
+                    }
+                });
+            },
+            openInventory(id) {
+                const p = State.players.find(x => x.id === id);
+                if(!p) return;
+                document.getElementById('inv-owner').textContent = `ข้อมูลทรัพย์สินและการ์ดในความครอบครองของผู้เล่นที่ ${p.id}`;
+                const con = document.getElementById('inventory-list');
+                con.innerHTML = '';
+                
+                if(p.inventory.length === 0) {
+                    con.innerHTML = '<div class="col-span-full text-center text-slate-500 py-24 text-2xl font-black tracking-widest drop-shadow-md">ผู้เล่นคนนี้ยังมิได้ครอบครองการ์ดทางกฎหมายใดๆ</div>';
+                } else {
+                    p.inventory.forEach(item => {
+                        let colorHex = '#475569';
+                        if(item.typeTag === 'ครอบครัว') colorHex = '#3b82f6';
+                        else if(item.typeTag === 'เกราะกันภัย' || item.typeTag === 'ประกันทรัพย์') colorHex = '#ec4899';
+                        else if(item.typeTag === 'กองทุน') colorHex = '#10b981';
+                        else if(item.typeTag === 'อุทิศตน') colorHex = '#fb7185';
+
+                        con.innerHTML += `
+                            <div class="bg-slate-900/90 backdrop-blur-xl border-t-4 rounded-3xl flex flex-col justify-between overflow-hidden shadow-[0_15px_40px_rgba(0,0,0,0.8)] transition-all hover:scale-105 hover:shadow-[0_20px_50px_rgba(0,0,0,1)] group" style="border-color: ${colorHex}">
+                                <div class="p-6 relative flex-1 flex flex-col">
+                                    <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full opacity-10 group-hover:opacity-20 transition-opacity" style="background-color: ${colorHex}"></div>
+                                    <div class="inline-block px-4 py-1.5 rounded-full text-xs font-black mb-4 border-2 tracking-widest uppercase self-start" style="color: ${colorHex}; border-color: ${colorHex}">${item.typeTag}</div>
+                                    <div class="font-black text-white text-2xl mb-3 leading-tight tracking-wide drop-shadow-md">${item.title}</div>
+                                    <div class="text-sm md:text-base text-slate-300 mb-2 font-medium leading-relaxed max-h-32 overflow-y-auto pr-2" style="scrollbar-width: thin;">${item.desc}</div>
+                                </div>
+                                <div class="bg-black/80 p-5 border-t border-slate-800 flex justify-between items-center shadow-inner mt-auto">
+                                    <span class="text-slate-400 font-bold tracking-widest text-sm">มูลค่าหักลดหย่อนสุทธิ</span>
+                                    <span class="text-cyan-400 font-black font-mono text-2xl drop-shadow-[0_0_15px_rgba(34,211,238,0.5)]">฿${item.deduct.toLocaleString()}</span>
+                                </div>
+                            </div>
+                        `;
+                    });
+                }
+                const sc = document.getElementById('inventory-screen');
+                sc.classList.remove('hidden');
+                setTimeout(() => sc.classList.remove('opacity-0'), 10);
+            },
+            closeInventory() {
+                const sc = document.getElementById('inventory-screen');
+                sc.classList.add('opacity-0');
+                setTimeout(() => sc.classList.add('hidden'), 500);
+            }
+        };
+
+        const GameCore = {
+            async executeTurn() {
+                if(State.isLocked || State.ended) return;
+                State.isLocked = true;
+                const p = State.getCur();
+                const rollBtn = document.getElementById('roll-btn');
+                rollBtn.style.opacity = '0';
+                rollBtn.style.pointerEvents = 'none';
+
+                let roll1, roll2;
+                if(State.forcedDice) {
+                    let t = State.forcedDice; roll1 = Math.floor(t/2); roll2 = t - roll1;
+                    State.forcedDice = null;
+                } else {
+                    roll1 = Math.floor(Math.random()*6)+1; roll2 = Math.floor(Math.random()*6)+1;
+                }
+                const total = roll1 + roll2;
+
+                UIEngine.logNews(`ผู้เล่นที่ ${p.id} เริ่มต้นกระบวนการทอยลูกเต๋าจำลอง ผลลัพธ์ทางคณิตศาสตร์รวมคือ ${total}`);
+                await DiceSystem.roll(roll1, roll2);
+
+                let payDaysCrossed = 0;
+
+                for(let i=0; i<total; i++) {
+                    p.pos++;
+                    if(p.pos >= DBConfig.TOTAL_TILES) {
+                        p.pos = 0; p.laps++;
+                    }
+                    if(BoardMap[p.pos].type === 'payday' && p.laps <= DBConfig.LAPS_TO_WIN) {
+                        p.cash += DBConfig.MONTHLY_SALARY;
+                        payDaysCrossed++;
+                    }
+                    UIEngine.drawPawns();
+                    await new Promise(r => setTimeout(r, 250));
+                }
+
+                if(payDaysCrossed > 0 && BoardMap[p.pos].type !== 'payday') {
+                    await UIEngine.triggerEventModal({
+                        headerTitle: "กระแสเงินสดรับระหว่างทาง",
+                        title: "จัดสรรเดือนประจำรอบ",
+                        desc: `ท่านได้เดินทางผ่านจุดจ่ายเงินเดือน จึงได้รับการอัดฉีดเงินเข้าสู่ระบบจำนวน ${payDaysCrossed} รอบบัญชี`,
+                        colorHex: "#10b981",
+                        icon: "$",
+                        financials: [{label:"เงินที่ได้รับเพิ่มเติมรวม", val:DBConfig.MONTHLY_SALARY * payDaysCrossed, color:"#34d399"}],
+                        btnText: "ยืนยันการรับเงิน"
+                    });
+                }
+                
+                await this.resolveTile(p, BoardMap[p.pos]);
+                UIEngine.updateHUD();
+
+                let allDone = State.players.every(x => x.laps >= DBConfig.LAPS_TO_WIN);
+                if(allDone) { this.endGame(); return; }
+
+                State.activeIdx = (State.activeIdx + 1) % State.players.length;
+                let nextP = State.getCur();
+                while(nextP.laps >= DBConfig.LAPS_TO_WIN && !allDone) {
+                    State.activeIdx = (State.activeIdx + 1) % State.players.length;
+                    nextP = State.getCur();
+                }
+
+                UIEngine.updateHUD();
+                if(nextP.skip) {
+                    UIEngine.logNews(`ระงับสิทธิผู้เล่นที่ ${nextP.id} เป็นเวลา 1 รอบบัญชีตามคำสั่ง`);
+                    await UIEngine.triggerEventModal({
+                        headerTitle: "คำสั่งทางปกครอง",
+                        title: `ระงับสิทธิผู้เล่นที่ ${nextP.id}`,
+                        desc: "งท่านถูกคำสั่งระงับการดำเนินการชั่วคราวเป็นระยะเวลา 1 รอบบัญชี",
+                        colorHex: "#f97316",
+                        icon: "X",
+                        btnText: "รับทราบและปฏิบัติตาม"
+                    });
+                    nextP.skip = false;
+                    State.isLocked = false;
+                    this.executeTurn();
+                    return;
+                }
+
+                rollBtn.style.opacity = '1';
+                rollBtn.style.pointerEvents = 'auto';
+                State.isLocked = false;
+            },
+
+            async resolveTile(p, tile) {
+                if(tile.type === 'family' || tile.type === 'insurance' || tile.type === 'fund' || tile.type === 'donation') {
+                    let cat = tile.type.charAt(0).toUpperCase() + tile.type.slice(1);
+                    let item = CardData[cat].items.find(x => x.id === tile.ref);
+                    
+                    let canBuy = true;
+                    let msg = item.desc;
+                    if(tile.type === 'family' && p.inventory.some(x => x.id === item.id)) { canBuy = false; msg = "การ์ดระดับนี้ได้ถูกอนุมัติและบรรจุลงในคลังการ์ดของท่านเรียบร้อยแล้ว การพยายามครอบครองซ้ำจะถือเป็นโมฆะตามกฎหมาย"; }
+                    if(tile.type === 'insurance' && !item.stack && p.inventory.some(x => x.id === item.id)) { canBuy = false; msg = "การ์ดคุ้มครองฉบับนี้ได้เปิดใช้งานเพื่อปกป้องท่านตลอดปีงบประมาณแล้ว ไม่จำเป็นต้องเสียเงินต่ออายุซ้ำซ้อนอีก"; }
+                    if(tile.type === 'fund') {
+                        if(!p.funds[item.id]) p.funds[item.id] = 0;
+                        if(p.funds[item.id] >= item.max) { canBuy = false; msg = "ท่านได้ดำเนินการกว้านซื้อการ์ดลงทุนประเภทนี้จนครบโควตาสูงสุดตามมาตรการที่รัฐกำหนดไว้แล้ว"; }
+                    }
+
+                    if(canBuy) {
+                        if(p.cash >= item.cost) {
+                            p.cash -= item.cost;
+                            p.inventory.push(item);
+                            if(tile.type === 'fund') p.funds[item.id]++;
+                            
+                            let fins = [
+                                {label: "มูลค่าการลงทุนที่ใช้จ่ายไป", val: item.cost, color: "#f43f5e"},
+                                {label: "มูลค่าลดหย่อนภาษีสุทธิที่ได้รับ", val: item.deduct, color: "#38bdf8"}
+                            ];
+                            if(item.bonus) fins.push({label: "เงินอัดฉีดโบนัสจากส่วนกลาง", val: item.bonus, color: "#34d399"});
+
+                            UIEngine.logNews(`ผู้เล่นที่ ${p.id} ดำเนินการเข้าถือครอง ${item.title} สำเร็จลุล่วง`);
+                            await UIEngine.triggerCardModal({
+                                headerTitle: "อนุมัติการรับการ์ดใหม่",
+                                title: item.title,
+                                desc: item.desc,
+                                colorHex: CardData[cat].color,
+                                icon: "+",
+                                financials: fins,
+                                btnText: "โอนย้ายการ์ดเข้าสู่คลังจัดเก็บ"
+                            });
+                        } else {
+                            await UIEngine.triggerEventModal({
+                                headerTitle: "กระบวนการถูกปฏิเสธ",
+                                title: item.title,
+                                desc: "ระบบส่วนกลางตรวจพบว่าสภาพคล่องทางการเงินของท่านในขณะนี้ ไม่เพียงพอต่อการดำเนินการซื้อการ์ดใบนี้",
+                                colorHex: "#ef4444",
+                                icon: "!"
+                            });
+                        }
+                    } else {
+                        await UIEngine.triggerEventModal({
+                            headerTitle: "รายงานสถานะการดำเนินการ",
+                            title: item.title,
+                            desc: msg,
+                            colorHex: "#64748b",
+                            icon: "i"
+                        });
+                    }
+                }
+                else if(tile.type === 'hazard') {
+                    let shieldCard = p.hasShield(tile.target);
+                    if(shieldCard) {
+                        let used = await UIEngine.triggerEventModal({
+                            headerTitle: "เผชิญสภาวะวิกฤตฉุกเฉิน",
+                            title: "ประกาศเหตุสุดวิสัย",
+                            desc: `ระบบประเมินว่าท่านกำลังจะสูญเสียเงินเป็นจำนวน ฿${tile.val.toLocaleString()} จากค่าอุบัติเหตุ ทว่าท่านมีการ์ดคุ้มครองสิทธิ ${shieldCard.title} เก็บไว้ในคลัง ท่านประสงค์จะเปิดใช้งานพลังของการ์ดใบนี้เพื่อหลีกเลี่ยงความเสียหายหรือไม่?`,
+                            colorHex: "#ec4899",
+                            icon: "🛡",
+                            hasUseAction: true
+                        });
+
+                        if(used) {
+                            p.useShield(shieldCard.id);
+                            UIEngine.logNews(`ผู้เล่นที่ ${p.id} บังคับใช้การ์ดคุ้มครองภัย รอดพ้นจากวิกฤตความสูญเสียทางการเงินสำเร็จ`);
+                            await UIEngine.triggerEventModal({
+                                headerTitle: "ท่านได้ใช้พลังจากการ์ดคุ้มครอง",
+                                title: "การคุ้มครองสัมฤทธิผล",
+                                desc: "พลังของการ์ดที่ท่านใช้งาน ได้ดำเนินการคุ้มครองและปัดเป่าภาระค่าใช้จ่ายทั้งหมดออกไปอย่างสมบูรณ์แบบ",
+                                colorHex: "#10b981",
+                                icon: "✓"
+                            });
+                        } else {
+                            p.cash -= tile.val;
+                            await UIEngine.triggerEventModal({
+                                headerTitle: "รับผิดชอบทางแพ่งโดยสมบูรณ์",
+                                title: "เพิกถอนสิทธิคุ้มครองตามความสมัครใจ",
+                                desc: "ท่านตัดสินใจสละสิทธิการใช้การ์ดคุ้มครอง จึงต้องรับผิดชอบความเสียหายที่เกิดขึ้นโดยตรงด้วยเงินสด",
+                                colorHex: "#ef4444",
+                                financials: [{label:"หักเงินฉุกเฉิน", val:tile.val, color:"#ef4444"}]
+                            });
+                        }
+                    } else {
+                        p.cash -= tile.val;
+                        UIEngine.logNews(`ผู้เล่นที่ ${p.id} ประสบวิกฤตการณ์ฉุกเฉิน สูญเสียเงินจำนวน ฿${tile.val.toLocaleString()}`);
+                        await UIEngine.triggerEventModal({
+                            headerTitle: "ประกาศเหตุสุดวิสัยฉุกเฉิน",
+                            title: "เหตุฉุกเฉินระดับรุนแรงสูงสุด",
+                            desc: "เกิดวิกฤตการณ์ร้ายแรงเหนือการควบคุม ท่านจำเป็นต้องถูกริบงบประมาณเพื่อนำไปแก้ไขสถานการณ์โดยทันที",
+                            colorHex: "#ef4444",
+                            icon: "⚠",
+                            financials: [{label:"สูญเสียเงินกระทันหัน", val:tile.val, color:"#ef4444"}]
+                        });
+                    }
+                }
+                else if(tile.type === 'expense') {
+                    p.cash -= tile.val;
+                    await UIEngine.triggerEventModal({
+                        headerTitle: "ค่าใช้จ่ายทางบัญชี",
+                        title: tile.label,
+                        desc: "ระบบได้ทำการตัดบัญชีเพื่อชำระค่าใช้จ่ายตามภาระผูกพันของท่านเรียบร้อยแล้ว",
+                        colorHex: "#ef4444",
+                        icon: "-",
+                        financials: [{label: "ชำระเงินสด", val: tile.val, color: "#ef4444"}]
+                    });
+                }
+                else if(tile.type === 'action_skip') {
+                    p.skip = true;
+                    await UIEngine.triggerEventModal({
+                        headerTitle: "คำสั่งระงับการทำธุรกรรม",
+                        title: tile.label,
+                        desc: "ท่านสูญเสียความสามารถในการดำเนินชั่วคราว จึงถูกระงับสิทธิการทอยลูกเต๋าในรอบบัญชีถัดไปจำนวน 1 รอบบัญชี",
+                        colorHex: "#8b5cf6",
+                        icon: "X"
+                    });
+                }
+                else if(tile.type === 'action_move') {
+                    let oldPos = p.pos;
+                    p.pos = Math.max(0, p.pos + tile.move);
+                    UIEngine.drawPawns();
+                    await UIEngine.triggerEventModal({
+                        headerTitle: "คำสั่งโยกย้ายพิกัด",
+                        title: tile.label,
+                        desc: `ระบบสารสนเทศได้ทำการบังคับปรับพิกัดทางภูมิศาสตร์ของท่าน ${tile.move < 0 ? 'ถอยหลัง' : 'เดินหน้า'} จำนวน ${Math.abs(tile.move)} ตำแหน่ง`,
+                        colorHex: "#8b5cf6",
+                        icon: "↹"
+                    });
+                    if(p.pos !== oldPos) {
+                        await this.resolveTile(p, BoardMap[p.pos]);
+                    }
+                }
+                else if(tile.type === 'income_fixed') {
+                    p.cash += tile.val;
+                    p.extraIncome += tile.val;
+                    await UIEngine.triggerEventModal({
+                        headerTitle: "รับรู้รายได้เพิ่มเติม",
+                        title: tile.label,
+                        desc: "ท่านได้รับรายรับพิเศษ ซึ่งจะถูกนำไปคำนวณรวมเป็นฐานรายได้พึงประเมินในกระบวนการพิจารณาภาษีตอนสิ้นปี",
+                        colorHex: "#10b981",
+                        icon: "+",
+                        financials: [{label: "รับเงินสมทบ", val: tile.val, color: "#34d399"}]
+                    });
+                }
+                else if(tile.type === 'payday') {
+                    await UIEngine.triggerEventModal({
+                        headerTitle: "กระแสเงินสดรับ",
+                        title: tile.label,
+                        desc: "ท่านได้เดินทางมาตกที่จุดเบิกจ่ายเงินเดือนพอดี ท่านได้รับการอัดฉีดเงินเข้าสู่ระบบเรียบร้อยแล้ว",
+                        colorHex: "#f59e0b",
+                        icon: "$",
+                        financials: [{label: "เงินที่ได้รับเพิ่มเติม", val: DBConfig.MONTHLY_SALARY, color: "#34d399"}]
+                    });
+                }
+                else if(tile.type === 'income' || tile.type === 'hr' || tile.type === 'event') {
+                    let cat = tile.type === 'income' ? 'Income' : tile.type === 'hr' ? 'HR' : 'Destiny';
+                    let list = CardData[cat].events;
+                    let ev = list[Math.floor(Math.random() * list.length)];
+                    
+                    if(ev.val > 0) p.cash += ev.val;
+                    if(ev.val < 0) p.cash += ev.val;
+                    if(ev.isIncome) p.extraIncome += ev.val;
+                    if(ev.skip) p.skip = true;
+                    
+                    let moveText = "";
+                    if(ev.move) {
+                        p.pos = Math.max(0, p.pos + ev.move);
+                        UIEngine.drawPawns();
+                        moveText = ` ระบบสารสนเทศได้ทำการแทรกแซงและปรับพิกัดทางภูมิศาสตร์ของท่านใหม่เรียบร้อยแล้ว`;
+                    }
+
+                    let fins = [];
+                    if(ev.val > 0) fins.push({label: "รับเงินสมทบเพิ่มเติม", val: ev.val, color: "#34d399"});
+                    else if(ev.val < 0) fins.push({label: "หักเงิน", val: Math.abs(ev.val), color: "#ef4444"});
+
+                    UIEngine.logNews(`ผู้เล่นที่ ${p.id} พบเหตุการณ์บังคับ: ${ev.title}`);
+                    await UIEngine.triggerEventModal({
+                        headerTitle: `หมวดหมู่เหตุการณ์: ${tile.label}`,
+                        title: ev.title,
+                        desc: ev.desc + moveText,
+                        colorHex: CardData[cat].color,
+                        icon: "✦",
+                        financials: fins
+                    });
+                }
+            },
+
+            endGame() {
+                State.ended = true;
+                const sc = document.getElementById('screen-game');
+                sc.style.opacity = '0';
+                setTimeout(() => {
+                    sc.classList.add('hidden');
+                    this.renderSummary();
+                }, 1000);
+            },
+
+            renderSummary() {
+                const con = document.getElementById('summary-content');
+                con.innerHTML = '';
+                State.players.forEach(p => {
+                    let grossBase = 336000;
+                    let extraInc = p.extraIncome;
+                    let A = grossBase + extraInc;
+                    
+                    let personalExp = 100000;
+                    let personalDed = 60000;
+                    let socialSec = 9000;
+                    let B = personalExp + personalDed + socialSec;
+                    let C = A - B;
+                    
+                    let D = p.getDeductions();
+                    let E = Math.max(0, C - D);
+                    
+                    let tax = 0;
+                    let taxStepStr = "";
+                    if (E <= 150000) {
+                        tax = 0;
+                        taxStepStr = `เงินได้สุทธิ ${E.toLocaleString()} บาท ไม่เกิน 150000 บาท ได้รับการยกเว้นภาษีทั้งจำนวน`;
+                    } else if (E <= 300000) {
+                        tax = (E - 150000) * 0.05;
+                        taxStepStr = `หัก 150000 บาทแรกที่ยกเว้นภาษี เหลือส่วนที่นำมาคิดร้อยละ 5 จำนวน ${(E - 150000).toLocaleString()} บาท ส่งผลให้มีภาษี ${tax.toLocaleString()} บาท`;
+                    } else {
+                        tax = 7500 + ((E - 300000) * 0.10);
+                        taxStepStr = `ภาษีสะสมฐานก่อนหน้า 7500 บาท ผนวกกับส่วนที่เกิน 300000 บาท จำนวน ${(E - 300000).toLocaleString()} บาท คิดร้อยละ 10 ส่งผลให้มีภาษีรวม ${tax.toLocaleString()} บาท`;
+                    }
+                    
+                    let prePaidTax = 3000;
+                    let finalTaxDiff = tax - prePaidTax;
+                    let finalStatus = "";
+                    let finalColor = "";
+                    
+                    if (finalTaxDiff < 0) {
+                        finalStatus = `รัฐต้องคืนเงินภาษี ${Math.abs(finalTaxDiff).toLocaleString()} บาท`;
+                        finalColor = "text-emerald-400 drop-shadow-[0_0_15px_rgba(16,185,129,0.8)]";
+                    } else if (finalTaxDiff > 0) {
+                        finalStatus = `ต้องชำระภาษีเพิ่ม ${finalTaxDiff.toLocaleString()} บาท`;
+                        finalColor = "text-rose-500 drop-shadow-[0_0_15px_rgba(244,63,94,0.8)]";
+                    } else {
+                        finalStatus = `ชำระภาษีครบถ้วนพอดี`;
+                        finalColor = "text-cyan-400 drop-shadow-[0_0_15px_rgba(34,211,238,0.8)]";
+                    }
+
+                    let cardListHtml = p.inventory.length > 0
+                        ? p.inventory.map(c => `<div class="flex justify-between border-b border-emerald-900/50 pb-2 mb-2"><span class="font-bold">${c.title}</span><span class="font-black">มูลค่าลดหย่อน ${c.deduct.toLocaleString()} บาท</span></div>`).join('')
+                        : '<div class="text-slate-500 text-center font-bold">ไม่มีการถือครองสิทธิลดหย่อนเพิ่มเติม</div>';
+
+                    con.innerHTML += `
+                        <div class="glass-panel p-8 rounded-[2rem] border-l-[12px] shadow-[0_30px_80px_rgba(0,0,0,0.9)] transition-all mb-8" style="border-color: ${p.color}">
+                            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4 border-b-2 border-slate-700/60 pb-6">
+                                <h3 class="text-4xl font-black text-white tracking-widest uppercase text-center md:text-left">ผู้เล่นหมายเลข ${p.id}</h3>
+                                <div class="bg-black/60 px-8 py-4 rounded-2xl border border-slate-700 shadow-inner text-center">
+                                    <div class="text-slate-400 text-sm font-black tracking-widest uppercase mb-1">สถานะภาษีเงินได้บุคคลธรรมดาขั้นเด็ดขาด</div>
+                                    <div class="${finalColor} text-3xl font-black tracking-wider">${finalStatus}</div>
+                                </div>
+                            </div>
+                            
+                            <button onclick="const detail = document.getElementById('detail-${p.id}'); detail.classList.toggle('hidden'); detail.classList.toggle('flex'); this.classList.toggle('bg-slate-700'); this.classList.toggle('border-amber-500');" class="w-full py-5 rounded-2xl bg-gradient-to-r from-slate-800 to-slate-900 border-[3px] border-slate-600 hover:border-amber-400 text-white font-black text-xl tracking-widest transition-all shadow-[0_10px_30px_rgba(0,0,0,0.5)] glow-button">คลิ๊ก เพื่อตรวจสอบการคำนวณภาษีเชิงลึก 6 ส่วนหลัก</button>
+                            
+                            <div id="detail-${p.id}" class="hidden flex-col gap-8 mt-8">
+                                
+                                <div class="bg-slate-900/90 p-8 rounded-[2rem] border-t-4 border-blue-500 shadow-[0_10px_40px_rgba(0,0,0,0.8)] hover:scale-[1.01] transition-transform">
+                                    <h4 class="text-2xl font-black text-blue-400 mb-4 tracking-wide uppercase">ส่วนที่ 1 สรุปรายได้</h4>
+                                    <p class="text-slate-300 font-medium leading-relaxed mb-6 text-lg">การประเมินรายได้พึงประเมินรวมประจำปีบัญชี ประกอบด้วยฐานเงินเดือนประจำที่ได้รับการคำนวณจากยอด 28000 บาทต่อรอบเดือนเป็นระยะเวลา 12 เดือน คิดเป็นมูลค่ารวมทั้งสิ้น 336000 บาท ผนวกเข้ากับรายได้เสริมพิเศษจากการดำเนินกิจกรรมทางเศรษฐกิจต่างๆ ตลอดปีงบประมาณ ทำให้เกิดเป็นฐานรายได้ตั้งต้นที่สมบูรณ์แบบเพื่อเข้าสู่ระบบประเมินภาษี</p>
+                                    <div class="bg-black/80 rounded-xl p-5 border border-slate-800 flex justify-between items-center">
+                                        <span class="text-slate-400 text-lg font-bold tracking-widest uppercase">รวมรายได้ทั้งหมด A</span>
+                                        <span class="text-3xl font-black text-blue-300 font-mono drop-shadow-md">฿${A.toLocaleString()}</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="bg-slate-900/90 p-8 rounded-[2rem] border-t-4 border-rose-500 shadow-[0_10px_40px_rgba(0,0,0,0.8)] hover:scale-[1.01] transition-transform">
+                                    <h4 class="text-2xl font-black text-rose-400 mb-4 tracking-wide uppercase">ส่วนที่ 2 หักค่าใช้จ่ายและลดหย่อนพื้นฐาน</h4>
+                                    <p class="text-slate-300 font-medium leading-relaxed mb-6 text-lg">กระบวนการหักค่าใช้จ่ายและสิทธิลดหย่อนพื้นฐานตามที่ประมวลรัษฎากรได้บัญญัติไว้ ซึ่งเป็นสิทธิขั้นพื้นฐานของพลเมืองที่เสียภาษี ประกอบด้วยการหักค่าใช้จ่ายส่วนบุคคลในอัตราเหมาจ่ายจำนวน 100000 บาท การหักค่าลดหย่อนผู้มีเงินได้จำนวน 60000 บาท และการหักเงินสมทบเข้ากองทุนประกันสังคมในอัตรา 750 บาทต่อเดือนตลอด 12 เดือนรวมเป็น 9000 บาท ส่งผลให้ยอดรวมสิทธิลดหย่อนพื้นฐานอยู่ที่ 169000 บาทถ้วน</p>
+                                    <div class="bg-black/80 rounded-xl p-5 border border-slate-800 flex flex-col gap-4">
+                                        <div class="flex justify-between items-center border-b border-slate-700/50 pb-4"><span class="text-slate-400 text-base font-bold tracking-widest uppercase">รวมสิทธิพื้นฐานที่หักได้ B</span><span class="text-2xl font-black text-rose-300 font-mono">฿169,000</span></div>
+                                        <div class="flex justify-between items-center"><span class="text-slate-400 text-lg font-bold tracking-widest uppercase">รายได้หลังหักสิทธิพื้นฐาน C</span><span class="text-3xl font-black text-white font-mono drop-shadow-md">฿${C.toLocaleString()}</span></div>
+                                    </div>
+                                </div>
+                                
+                                <div class="bg-slate-900/90 p-8 rounded-[2rem] border-t-4 border-emerald-500 shadow-[0_10px_40px_rgba(0,0,0,0.8)] hover:scale-[1.01] transition-transform">
+                                    <h4 class="text-2xl font-black text-emerald-400 mb-4 tracking-wide uppercase">ส่วนที่ 3 สิทธิลดหย่อนจากการ์ดสะสม</h4>
+                                    <p class="text-slate-300 font-medium leading-relaxed mb-6 text-lg">การใช้กลยุทธ์ลดหย่อนภาษีจากการถือครองสินทรัพย์และสิทธิประโยชน์ทางกฎหมาย เป็นการนำมูลค่าการหักลดหย่อนของการ์ดแต่ละประเภทที่ท่านได้วางแผนครอบครองไว้มาคำนวณรวมกันเพื่อสร้างความได้เปรียบทางภาษีสูงสุด</p>
+                                    <div class="bg-black/50 p-6 rounded-xl mb-6 font-mono text-base text-emerald-200 border border-emerald-900/30">
+                                        ${cardListHtml}
+                                    </div>
+                                    <div class="bg-black/80 rounded-xl p-5 border border-slate-800 flex justify-between items-center">
+                                        <span class="text-slate-400 text-lg font-bold tracking-widest uppercase">รวมยอดลดหย่อนจากการ์ดทั้งหมด D</span>
+                                        <span class="text-3xl font-black text-emerald-300 font-mono drop-shadow-md">฿${D.toLocaleString()}</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="bg-slate-900/90 p-8 rounded-[2rem] border-t-4 border-amber-500 shadow-[0_10px_40px_rgba(0,0,0,0.8)] hover:scale-[1.01] transition-transform">
+                                    <h4 class="text-2xl font-black text-amber-400 mb-4 tracking-wide uppercase">ส่วนที่ 4 สรุปรายได้สุทธิเพื่อเสียภาษี</h4>
+                                    <p class="text-slate-300 font-medium leading-relaxed mb-6 text-lg">การสรุปยอดเงินได้สุทธิเพื่อเข้าสู่ฐานการประมวลผลภาษี เกิดจากการนำฐานรายได้หลังหักสิทธิพื้นฐานมาหักลบด้วยมูลค่ากลยุทธ์การลดหย่อนทั้งหมด หากผลลัพธ์การคำนวณทางคณิตศาสตร์มีค่าติดลบ ระบบประมวลผลส่วนกลางจะทำการปรับฐานเงินได้ให้เป็น 0 บาทโดยอัตโนมัติเพื่อความยุติธรรมตามหลักนิติธรรมขั้นสูงสุด</p>
+                                    <div class="bg-black/80 rounded-xl p-5 border border-slate-800 flex justify-between items-center shadow-[inset_0_0_20px_rgba(245,158,11,0.15)]">
+                                        <span class="text-slate-400 text-xl font-black tracking-widest uppercase">รายได้สุทธิ E</span>
+                                        <span class="text-4xl font-black text-amber-400 drop-shadow-[0_0_15px_rgba(251,191,36,0.6)] font-mono">฿${E.toLocaleString()}</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="bg-slate-900/90 p-8 rounded-[2rem] border-t-4 border-purple-500 shadow-[0_10px_40px_rgba(0,0,0,0.8)] hover:scale-[1.01] transition-transform">
+                                    <h4 class="text-2xl font-black text-purple-400 mb-4 tracking-wide uppercase">ส่วนที่ 5 การคำนวณภาษีตามฐานรายได้</h4>
+                                    <p class="text-slate-300 font-medium leading-relaxed mb-6 text-lg">กระบวนการประเมินอัตราภาษีเงินได้บุคคลธรรมดาแบบก้าวหน้าตามความสามารถในการเสียภาษี หากเงินได้สุทธิไม่เกิน 150000 บาท ท่านจะได้รับการยกเว้นภาษีทั้งจำนวน หากอยู่ระหว่าง 150001 ถึง 300000 บาท จะถูกประเมินโดยใช้วิธีคิดร้อยละ 5 ของส่วนที่เกิน 150000 บาท และหากยอดเงินได้สุทธิเกิน 300000 บาทขึ้นไป จะใช้วิธีคิดโดยบวกฐานขั้นต่ำ 7500 บาท รวมกับร้อยละ 10 ของส่วนที่เกิน 300000 บาท</p>
+                                    <div class="bg-black/50 p-6 rounded-xl mb-6 font-mono text-lg text-purple-200 border border-purple-900/50 flex items-center justify-center text-center shadow-inner">
+                                        <span class="font-bold tracking-wide">${taxStepStr}</span>
+                                    </div>
+                                    <div class="bg-black/80 rounded-xl p-5 border border-slate-800 flex justify-between items-center">
+                                        <span class="text-slate-400 text-lg font-bold tracking-widest uppercase">ยอดภาษีเบื้องต้นจากการประเมิน</span>
+                                        <span class="text-3xl font-black text-purple-300 font-mono drop-shadow-md">฿${tax.toLocaleString()}</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="bg-slate-900/90 p-8 rounded-[2rem] border-t-4 border-cyan-500 shadow-[0_10px_40px_rgba(0,0,0,0.8)] hover:scale-[1.01] transition-transform">
+                                    <h4 class="text-2xl font-black text-cyan-400 mb-4 tracking-wide uppercase">ส่วนที่ 6 สรุปยอดภาษีสุทธิ</h4>
+                                    <p class="text-slate-300 font-medium leading-relaxed mb-6 text-lg">บทสรุปภาระผูกพันทางภาษีอากรสุทธิ โดยหลักการแล้วระบบโครงสร้างพื้นฐานได้ทำการหักภาษี ณ ที่จ่ายล่วงหน้าไปแล้วจำนวน 3000 บาท ดังนั้นระบบจะทำการเปรียบเทียบยอดภาษีที่ต้องชำระจริงกับยอดที่ถูกหักไปแล้ว หากยอดประเมินที่คำนวณได้น้อยกว่า 3000 บาท ท่านจะได้รับเงินส่วนต่างคืนเข้าสู่ระบบเศรษฐกิจส่วนตัว แต่หากยอดประเมินที่คำนวณได้มากกว่า 3000 บาท ท่านมีหน้าที่ทางกฎหมายที่จะต้องชำระเงินเพิ่มให้แก่รัฐโดยปราศจากข้อผ่อนผันใดๆ</p>
+                                    <div class="bg-black/80 rounded-xl p-6 border border-slate-800 flex flex-col gap-5">
+                                        <div class="flex justify-between items-center border-b border-slate-700/50 pb-5">
+                                            <span class="text-slate-400 text-base font-bold tracking-widest uppercase">ภาษีหัก ณ ที่จ่ายชำระล่วงหน้า</span>
+                                            <span class="text-2xl font-black text-cyan-200 font-mono">฿3,000</span>
+                                        </div>
+                                        <div class="flex flex-col md:flex-row justify-between items-center gap-4 mt-2">
+                                            <span class="text-slate-300 text-xl font-black uppercase tracking-widest text-center md:text-left">สถานะทางคดีความภาษีอากรขั้นเด็ดขาด</span>
+                                            <div class="bg-slate-950 px-8 py-4 rounded-full border-2 border-slate-700 shadow-[inset_0_0_15px_rgba(0,0,0,1)]">
+                                                <span class="text-4xl font-black ${finalColor} font-mono">${finalTaxDiff < 0 ? 'รับเงินคืน ' : (finalTaxDiff > 0 ? 'ชำระเพิ่ม ' : '')}฿${Math.abs(finalTaxDiff).toLocaleString()}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                            </div>
+                        </div>
+                    `;
+                });
+                const sumSc = document.getElementById('screen-summary');
+                sumSc.classList.remove('hidden');
+                setTimeout(() => sumSc.classList.remove('opacity-0'), 100);
+            }
+        };
+
+        const AdminModule = {
+            toggle() {
+                const p = document.getElementById('admin-panel');
+                p.classList.toggle('hidden'); p.classList.toggle('flex');
+            },
+            populate() {
+                const s = document.getElementById('adm-player');
+                s.innerHTML = '';
+                State.players.forEach(p => { s.innerHTML += `<option value="${p.id}">ควบคุมข้อมูลผู้เล่นหมายเลข ${p.id}</option>`; });
+            },
+            setCash() {
+                const id = parseInt(document.getElementById('adm-player').value);
+                const val = parseInt(document.getElementById('adm-cash').value);
+                const p = State.players.find(x => x.id === id);
+                if(p && !isNaN(val)) { p.cash = val; UIEngine.updateHUD(); UIEngine.logNews(`ผู้ดูแลระบบเข้าแทรกแซง ปรับเงินของคุณที่ ${id} เป็น ฿${val.toLocaleString()}`); }
+            },
+            setPos() {
+                const id = parseInt(document.getElementById('adm-player').value);
+                const val = parseInt(document.getElementById('adm-pos').value);
+                const p = State.players.find(x => x.id === id);
+                if(p && !isNaN(val)) { p.pos = val; UIEngine.drawPawns(); UIEngine.logNews(`ผู้ดูแลระบบทำการเคลื่อนย้ายพิกัดผู้เล่นที่ ${id} ไปยังตำแหน่งที่ ${val}`); }
+            },
+            setDice() {
+                const val = parseInt(document.getElementById('adm-dice').value);
+                if(!isNaN(val)) { State.forcedDice = val; UIEngine.logNews(`ผู้ดูแลระบบกำหนดค่าจำลองทางคณิตศาสตร์ให้ลูกเต๋ามีผลลัพธ์เป็น ${val}`); }
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const storedPlayers = localStorage.getItem('taxopia_players');
+            const numPlayers = storedPlayers ? parseInt(storedPlayers) : 1;
+
+            for(let i=1; i<=numPlayers; i++) {
+                State.players.push(new Player(i));
+                document.getElementById(`hud-${i}`).classList.remove('hidden');
+            }
+
+            DiceSystem.init();
+            UIEngine.buildBoard();
+            UIEngine.drawPawns();
+            UIEngine.updateHUD();
+            AdminModule.populate();
+            
+            const sc = document.getElementById('screen-game');
+            sc.classList.remove('hidden');
+        });
+    </script>
+</body>
+</html>
